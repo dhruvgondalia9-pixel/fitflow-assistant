@@ -14,16 +14,167 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      clients: {
+        Row: {
+          coach_id: string
+          created_at: string
+          ehr_id: string | null
+          full_name: string
+          id: string
+          notes: string | null
+          onboarding_sent_at: string | null
+          phone: string | null
+          stage: string
+          updated_at: string
+        }
+        Insert: {
+          coach_id?: string
+          created_at?: string
+          ehr_id?: string | null
+          full_name: string
+          id?: string
+          notes?: string | null
+          onboarding_sent_at?: string | null
+          phone?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Update: {
+          coach_id?: string
+          created_at?: string
+          ehr_id?: string | null
+          full_name?: string
+          id?: string
+          notes?: string | null
+          onboarding_sent_at?: string | null
+          phone?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      coach_settings: {
+        Row: {
+          coach_first_name: string
+          coach_name: string
+          confirm_template: string | null
+          created_at: string
+          default_zoom_link: string | null
+          onboarding_template: string | null
+          reminder_template: string | null
+          reschedule_template: string | null
+          stretch_end_hour: number
+          updated_at: string
+          user_id: string
+          work_end_hour: number
+          work_start_hour: number
+        }
+        Insert: {
+          coach_first_name?: string
+          coach_name?: string
+          confirm_template?: string | null
+          created_at?: string
+          default_zoom_link?: string | null
+          onboarding_template?: string | null
+          reminder_template?: string | null
+          reschedule_template?: string | null
+          stretch_end_hour?: number
+          updated_at?: string
+          user_id: string
+          work_end_hour?: number
+          work_start_hour?: number
+        }
+        Update: {
+          coach_first_name?: string
+          coach_name?: string
+          confirm_template?: string | null
+          created_at?: string
+          default_zoom_link?: string | null
+          onboarding_template?: string | null
+          reminder_template?: string | null
+          reschedule_template?: string | null
+          stretch_end_hour?: number
+          updated_at?: string
+          user_id?: string
+          work_end_hour?: number
+          work_start_hour?: number
+        }
+        Relationships: []
+      }
+      message_log: {
+        Row: {
+          body: string
+          channel: string
+          client_id: string | null
+          coach_id: string
+          created_at: string
+          event_id: string | null
+          id: string
+          kind: string
+        }
+        Insert: {
+          body: string
+          channel?: string
+          client_id?: string | null
+          coach_id?: string
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          kind: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          client_id?: string | null
+          coach_id?: string
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_log_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "coach"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +301,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["coach"],
+    },
   },
 } as const

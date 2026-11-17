@@ -1,0 +1,40 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { mapSettings } from "./settings-shape";
+import type { Tables } from "@/integrations/supabase/types";
+
+export type Client = Tables<"clients">;
+
+export const accessQuery = queryOptions({
+  queryKey: ["access"],
+  queryFn: async () => {
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth.user;
+    if (!user) return { user: null, isCoach: false };
+    const { data } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+    return {
+      user: { id: user.id, email: user.email ?? "", name: (user.user_metadata?.["full_name"] as string) ?? "" },
+      isCoach: (data ?? []).some((r) => r.role === "coach"),
+    };
+  },
+  staleTime: 5 * 60_000,
+});
+
+export const settingsQuery = queryOptions({
+  queryKey: ["settings"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("coach_settings").select("*").maybeSingle();
+    if (error) throw new Error(error.message);
+    return mapSettings(data);
+  },
+  staleTime: 60_000,
+});
+
+export const clientsQuery = queryOptions({
+  queryKey: ["clients"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("clients").select("*").order("full_name");
+    if (error) throw new Error(error.message);
+    return data as Client[];
+  },
+});
