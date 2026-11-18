@@ -89,7 +89,7 @@ describe("availability", () => {
   });
   it("suggests only open slots inside the allowed hours", () => {
     const slots = computeFreeSlots(day, [], 45, undefined, { now: past });
-    expect(slots[0].start).toBe(toIstIso(day, "11:00"));
+    expect(slots[0]?.start).toBe(toIstIso(day, "11:00"));
     expect(slots.at(-1)?.start).toBe(toIstIso(day, "20:15"));
   });
 });

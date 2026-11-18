@@ -26,14 +26,19 @@ import { buildMessage } from "@/lib/messages";
 import { clientsQuery, settingsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
-type BookSearch = { clientId?: string; type?: CallType; date?: string; time?: string };
+type BookSearch = {
+  clientId?: string | undefined;
+  type?: CallType | undefined;
+  date?: string | undefined;
+  time?: string | undefined;
+};
 
 export const Route = createFileRoute("/_authenticated/book")({
   validateSearch: (s: Record<string, unknown>): BookSearch => ({
-    clientId: typeof s.clientId === "string" ? s.clientId : undefined,
-    type: s.type === "ob" || s.type === "demo" || s.type === "weekly" ? s.type : undefined,
-    date: typeof s.date === "string" ? s.date : undefined,
-    time: typeof s.time === "string" ? s.time : undefined,
+    clientId: typeof s["clientId"] === "string" ? s["clientId"] : undefined,
+    type: s["type"] === "ob" || s["type"] === "demo" || s["type"] === "weekly" ? s["type"] : undefined,
+    date: typeof s["date"] === "string" ? s["date"] : undefined,
+    time: typeof s["time"] === "string" ? s["time"] : undefined,
   }),
   head: () => ({
     meta: [

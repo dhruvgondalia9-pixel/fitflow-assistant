@@ -40,7 +40,7 @@ export async function calendarFetch<T>(
       "X-Connection-Api-Key": calendarKey,
       ...(init.body ? { "Content-Type": "application/json" } : {}),
     },
-    body: init.body ? JSON.stringify(init.body) : undefined,
+    body: init.body ? JSON.stringify(init.body) : null,
   });
   if (!res.ok) {
     const text = await res.text();

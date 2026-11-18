@@ -75,7 +75,7 @@ export const analyzeClientMessage = createServerFn({ method: "POST" })
     const reqs = extraction.requests.filter((r) => r.date && DATE_RE.test(r.date)).slice(0, 4);
     const dates = [...new Set(reqs.map((r) => r.date!))].sort();
     const busy = dates.length
-      ? await getBusy(toIstIso(dates[0], "00:00"), toIstIso(addDaysKey(dates[dates.length - 1], 1), "00:00"))
+      ? await getBusy(toIstIso(dates[0]!, "00:00"), toIstIso(addDaysKey(dates[dates.length - 1]!, 1), "00:00"))
       : [];
 
     const requests: AnalyzedRequest[] = reqs.map((r) => {
@@ -125,7 +125,7 @@ export const analyzeClientMessage = createServerFn({ method: "POST" })
       draftReply = `${hi}, ${formatTime12(first.startIso)} on ${formatDateShort(first.startIso)} is already booked on my side. Could you do ${joinOr(alts)} instead?`;
     } else if (first && first.alternatives.length) {
       const alts = first.alternatives.map((a) => formatTime12(a.start));
-      draftReply = `${hi}, on ${formatDateShort(first.alternatives[0].start)} I can do ${joinOr(alts)}. Which one works for you?`;
+      draftReply = `${hi}, on ${formatDateShort(first.alternatives[0]!.start)} I can do ${joinOr(alts)}. Which one works for you?`;
     } else if (first) {
       draftReply = `${hi}, I'm fully booked on ${formatDateKey(first.dateKey!)}. Could we look at another day?`;
     }

@@ -70,9 +70,9 @@ export function parseTitle(summary: string | null | undefined) {
   if (!summary) return null;
   const m = TITLE_RE.exec(summary);
   if (!m) return null;
-  const label = m[1].toLowerCase();
+  const label = (m[1] ?? "").toLowerCase();
   const type: CallType = label.startsWith("ob") ? "ob" : label.startsWith("demo") ? "demo" : "weekly";
-  return { type, clientName: m[2].trim(), ehrId: m[3].trim(), coachName: m[4].trim() };
+  return { type, clientName: (m[2] ?? "").trim(), ehrId: (m[3] ?? "").trim(), coachName: (m[4] ?? "").trim() };
 }
 
 // ---------- Names & phones ----------
@@ -138,7 +138,7 @@ export const TEMPLATE_FIELDS = [
 ] as const;
 
 export function fillTemplate(template: string, vars: Record<string, string | null | undefined>) {
-  const lines = template.split("\n").filter((line) => !(line.includes("{link}") && !vars.link));
+  const lines = template.split("\n").filter((line) => !(line.includes("{link}") && !vars["link"]));
   return lines
     .join("\n")
     .replace(/\{(\w+)\}/g, (match, key: string) => (vars[key] ?? match) as string)
