@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Business rules (call types, titles, durations, hours, templates, IST date math) live in `src/lib/coach-rules.ts` as pure functions with tests in `src/lib/coach-rules.test.ts`; UI and server code import from there so rules stay in one place.
+- Google Calendar is the source of truth for calls: the app does not store sessions, it reads events and parses titles / `extendedProperties.private` (`app=elevate-desk`, `clientId`, `callType`). Why: Dhruv also books directly in Calendar.
+- All calendar and AI work runs in `createServerFn` handlers behind `requireSupabaseAuth` + `requireCoach` (role `coach` in `user_roles`, auto-granted by email trigger). Why: the calendar connector is the coach's own account.
+- WhatsApp sending currently uses `wa.me` tap-to-send links and logs to `message_log`; the WhatsApp Business connector replaces this once the number is migrated.
+- Zoom links come from each event's Zoom add-on `conferenceData`; the API cannot create Zoom meetings, so a settings fallback link is used when missing.

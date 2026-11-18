@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { analyzeClientMessage } from "@/lib/assistant.functions";
-import { formatDateKey, formatDateShort, formatTime12, istDateKey, istTimeKey } from "@/lib/coach-rules";
+import { formatDateKey, formatDateShort, formatTime12, istDateKey, istTimeKey, toIstIso } from "@/lib/coach-rules";
 import { clientsQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/assistant")({
@@ -120,7 +120,13 @@ function AssistantPage() {
                     <p className="font-semibold">
                       {r.startIso
                         ? `${formatDateShort(r.startIso)} at ${formatTime12(r.startIso)}`
-                        : `${formatDateKey(r.dateKey!)}${r.window ? ` · ${r.window.start || "…"}–${r.window.end || "…"}` : ""}`}
+                        : `${formatDateKey(r.dateKey!)}${
+                            r.window
+                              ? ` · ${r.window.start ? formatTime12(toIstIso(r.dateKey!, r.window.start)) : "…"}–${
+                                  r.window.end ? formatTime12(toIstIso(r.dateKey!, r.window.end)) : "…"
+                                }`
+                              : ""
+                          }`}
                     </p>
                     {r.status && <Badge variant={STATUS[r.status].variant}>{STATUS[r.status].label}</Badge>}
                   </div>

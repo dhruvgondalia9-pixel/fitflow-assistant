@@ -21,12 +21,12 @@ export function CallRow({
   return (
     <div
       className={cn(
-        "surface-card flex flex-col gap-4 p-4 animate-rise sm:flex-row sm:items-center",
-        past && "opacity-60",
+        "surface-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center",
+        past ? "opacity-55" : "animate-rise",
       )}
     >
-      <div className="flex items-center gap-4 sm:w-56 sm:shrink-0">
-        <div className="tabular w-20 font-display text-xl font-bold">{formatTime12(call.start)}</div>
+      <div className="flex items-center gap-4 sm:w-60 sm:shrink-0">
+        <div className="tabular w-24 whitespace-nowrap font-display text-xl font-bold">{formatTime12(call.start)}</div>
         <CallTypeBadge type={call.type} />
       </div>
       <div className="min-w-0 flex-1">
