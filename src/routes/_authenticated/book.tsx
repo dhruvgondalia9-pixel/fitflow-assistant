@@ -149,7 +149,7 @@ function BookPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_1.1fr]">
         <div className="surface-card space-y-6 p-6">
           <div className="space-y-1.5">
             <Label>Client</Label>

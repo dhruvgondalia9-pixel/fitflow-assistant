@@ -85,7 +85,7 @@ function SettingsPage() {
         </Button>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_1.4fr]">
         <div className="space-y-6">
           <section className="surface-card space-y-4 p-6">
             <h2 className="text-lg font-bold">You</h2>

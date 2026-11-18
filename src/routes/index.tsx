@@ -47,8 +47,8 @@ function Index() {
       </header>
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 pb-20">
         <p className="eyebrow">Elevate Now · Coaching</p>
-        <h1 className="mt-4 max-w-3xl text-5xl font-extrabold leading-[1.02] md:text-7xl">
-          Less texting. <span className="rounded-xl bg-accent px-2 text-accent-foreground">More coaching.</span>
+        <h1 className="mt-4 max-w-3xl text-[2.6rem] font-extrabold leading-[1.08] sm:text-5xl md:text-7xl">
+          Less texting. <span className="rounded-xl bg-accent px-2 text-accent-foreground [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">More coaching.</span>
         </h1>
         <p className="mt-6 max-w-xl text-lg text-muted-foreground">
           Onboarding messages, call booking, 9 AM reminders and reschedules — all from your calendar, in a couple of taps.

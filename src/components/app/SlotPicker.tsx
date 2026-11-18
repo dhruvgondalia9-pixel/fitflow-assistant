@@ -88,7 +88,7 @@ export function SlotPicker({
           <p className="eyebrow mb-2">Already on this day</p>
           <ul className="max-h-48 space-y-1 overflow-auto pr-1 text-xs">
             {data.dayEvents.map((e) => (
-              <li key={e.id + e.start} className="flex gap-2 text-muted-foreground">
+              <li key={e.id + e.start} className="flex min-w-0 gap-2 text-muted-foreground">
                 <span className="tabular w-16 shrink-0 font-semibold text-foreground">{formatTime12(e.start)}</span>
                 <span className="truncate">{e.title}</span>
               </li>
