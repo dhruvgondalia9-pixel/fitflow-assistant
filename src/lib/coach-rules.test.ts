@@ -3,7 +3,11 @@ import {
   CALL_TYPES,
   DEFAULT_TEMPLATES,
   buildTitle,
+  MISSED_COLOR_ID,
+  callStatus,
   checkSlot,
+  suggestedMessages,
+  summarizeDay,
   computeFreeSlots,
   fillTemplate,
   normalizePhone,
@@ -50,7 +54,7 @@ describe("call lengths", () => {
 describe("messages", () => {
   it("onboarding message never mentions working hours", () => {
     const text = fillTemplate(DEFAULT_TEMPLATES.onboarding, { first_name: "Riya", coach_first_name: "Dhruv" });
-    expect(text.startsWith("Hi Riya, Dhruv this side from ElevateNow !!")).toBe(true);
+    expect(text.startsWith("Hi Riya, Dhruv this side")).toBe(true);
     expect(text).not.toMatch(/11\s*(am)?|8\s*pm|9\s*pm|working hours/i);
   });
   it("morning reminder includes the call time and Zoom link", () => {
@@ -99,5 +103,79 @@ describe("phone numbers", () => {
     expect(normalizePhone("92658 83480")).toBe("919265883480");
     expect(normalizePhone("+91 92658-83480")).toBe("919265883480");
     expect(normalizePhone("09265883480")).toBe("919265883480");
+  });
+});
+
+describe("new messages", () => {
+  it("introduction message uses Dhruv's new opening line", () => {
+    const text = fillTemplate(DEFAULT_TEMPLATES.onboarding, { first_name: "Riya", coach_first_name: "Dhruv" });
+    expect(text.startsWith("Hi Riya, Dhruv this side... Your Fitness Coach, from ElevateNow !!")).toBe(true);
+  });
+  it("10-min, 5-min and join-now messages carry the client's name and the link", () => {
+    for (const key of ["reminder10", "reminder5", "started"] as const) {
+      const text = fillTemplate(DEFAULT_TEMPLATES[key], { first_name: "Riya", call_name: "weekly call", link: "https://zoom.us/j/1" });
+      expect(text).toContain("Riya");
+      expect(text).toContain("https://zoom.us/j/1");
+    }
+    expect(fillTemplate(DEFAULT_TEMPLATES.reminder10, { first_name: "Riya", call_name: "weekly call" })).toContain("10 minutes");
+    expect(fillTemplate(DEFAULT_TEMPLATES.reminder5, { first_name: "Riya" })).toContain("5 minutes");
+  });
+  it("didn't-join message assumes the client was busy and asks for the next time", () => {
+    const text = fillTemplate(DEFAULT_TEMPLATES.noshow, { first_name: "Riya" });
+    expect(text.startsWith("Hey Riya, as you didn't join the call")).toBe(true);
+    expect(text).toMatch(/let me know when/i);
+  });
+  it("workout message starts with the client's name", () => {
+    expect(fillTemplate(DEFAULT_TEMPLATES.workout, { first_name: "Riya" }).startsWith("Hi Riya! 👋")).toBe(true);
+  });
+  it("no message mentions working hours", () => {
+    for (const t of Object.values(DEFAULT_TEMPLATES)) expect(t).not.toMatch(/11\s*am|8\s*pm|9\s*pm|working hours/i);
+  });
+});
+
+describe("call status from calendar colour", () => {
+  const now = new Date("2026-11-19T12:00:00+05:30");
+  const call = (start: string, end: string, colorId?: string) => ({
+    start: `2026-11-19T${start}:00+05:30`,
+    end: `2026-11-19T${end}:00+05:30`,
+    colorId,
+  });
+  it("banana yellow (colour 5) means the call didn't happen", () => {
+    expect(MISSED_COLOR_ID).toBe("5");
+    expect(callStatus(call("10:00", "10:15", "5"), now)).toBe("missed");
+    expect(callStatus(call("15:00", "15:15", "5"), now)).toBe("missed");
+  });
+  it("other calls are done, live or upcoming by time", () => {
+    expect(callStatus(call("10:00", "10:15"), now)).toBe("done");
+    expect(callStatus(call("10:00", "10:15", "9"), now)).toBe("done");
+    expect(callStatus(call("11:50", "12:05"), now)).toBe("live");
+    expect(callStatus(call("15:00", "15:15"), now)).toBe("upcoming");
+  });
+  it("suggests 10/5-min reminders close to the call and the join-now / didn't-join messages after", () => {
+    expect(suggestedMessages({ start: "2026-11-19T12:10:00+05:30", status: "upcoming" }, now)).toEqual(["reminder10", "reminder5"]);
+    expect(suggestedMessages({ start: "2026-11-19T17:00:00+05:30", status: "upcoming" }, now)).toEqual(["reminder"]);
+    expect(suggestedMessages({ start: "2026-11-19T11:55:00+05:30", status: "live" }, now)).toEqual(["started"]);
+    expect(suggestedMessages({ start: "2026-11-19T10:00:00+05:30", status: "missed" }, now)).toEqual(["noshow"]);
+  });
+});
+
+describe("day summary", () => {
+  it("counts done, missed, upcoming and each call type", () => {
+    const s = summarizeDay([
+      { eventId: "a", type: "ob", status: "done" },
+      { eventId: "b", type: "weekly", status: "missed" },
+      { eventId: "c", type: "weekly", status: "upcoming" },
+      { eventId: "d", type: "demo", status: "live" },
+    ]);
+    expect(s).toMatchObject({ total: 4, done: 1, missed: 1, upcoming: 1, live: 1, rescheduled: 0 });
+    expect(s.byType).toEqual({ ob: 1, demo: 1, weekly: 2 });
+  });
+  it("a missed call that was moved to another day still counts as missed and rescheduled", () => {
+    const s = summarizeDay([{ eventId: "a", type: "ob", status: "done" }], [
+      { event_id: "x", action: "missed" },
+      { event_id: "x", action: "rescheduled" },
+    ]);
+    expect(s.missed).toBe(1);
+    expect(s.rescheduled).toBe(1);
   });
 });

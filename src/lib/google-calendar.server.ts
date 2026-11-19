@@ -5,6 +5,9 @@ export type GEvent = {
   id: string;
   status?: string;
   summary?: string;
+  colorId?: string | null;
+  eventType?: string;
+  attendees?: { self?: boolean; responseStatus?: string }[];
   description?: string | null;
   location?: string | null;
   htmlLink?: string;

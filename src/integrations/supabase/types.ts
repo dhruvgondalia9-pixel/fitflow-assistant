@@ -14,6 +14,53 @@ export type Database = {
   }
   public: {
     Tables: {
+      call_activity: {
+        Row: {
+          action: string
+          call_start: string
+          call_type: string | null
+          client_id: string | null
+          client_name: string | null
+          coach_id: string
+          created_at: string
+          event_id: string
+          id: string
+          new_start: string | null
+        }
+        Insert: {
+          action: string
+          call_start: string
+          call_type?: string | null
+          client_id?: string | null
+          client_name?: string | null
+          coach_id?: string
+          created_at?: string
+          event_id: string
+          id?: string
+          new_start?: string | null
+        }
+        Update: {
+          action?: string
+          call_start?: string
+          call_type?: string | null
+          client_id?: string | null
+          client_name?: string | null
+          coach_id?: string
+          created_at?: string
+          event_id?: string
+          id?: string
+          new_start?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_activity_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           coach_id: string
@@ -60,6 +107,7 @@ export type Database = {
           confirm_template: string | null
           created_at: string
           default_zoom_link: string | null
+          message_templates: Json
           onboarding_template: string | null
           reminder_template: string | null
           reschedule_template: string | null
@@ -75,6 +123,7 @@ export type Database = {
           confirm_template?: string | null
           created_at?: string
           default_zoom_link?: string | null
+          message_templates?: Json
           onboarding_template?: string | null
           reminder_template?: string | null
           reschedule_template?: string | null
@@ -90,6 +139,7 @@ export type Database = {
           confirm_template?: string | null
           created_at?: string
           default_zoom_link?: string | null
+          message_templates?: Json
           onboarding_template?: string | null
           reminder_template?: string | null
           reschedule_template?: string | null

@@ -99,10 +99,49 @@ export function whatsappLink(phone: string | null | undefined, text: string) {
 
 // ---------- Message templates ----------
 
-export type TemplateKey = "onboarding" | "reminder" | "confirm" | "reschedule";
+export type TemplateKey =
+  | "onboarding"
+  | "reminder"
+  | "reminder10"
+  | "reminder5"
+  | "started"
+  | "noshow"
+  | "workout"
+  | "confirm"
+  | "reschedule";
+
+export const TEMPLATE_KEYS: TemplateKey[] = [
+  "onboarding",
+  "reminder",
+  "reminder10",
+  "reminder5",
+  "started",
+  "noshow",
+  "workout",
+  "confirm",
+  "reschedule",
+];
+
+/** Short button labels for each message. */
+export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
+  onboarding: "Introduction",
+  reminder: "Morning reminder",
+  reminder10: "10-min reminder",
+  reminder5: "5-min reminder",
+  started: "Join now",
+  noshow: "Didn't join",
+  workout: "Workout shared",
+  confirm: "Booking details",
+  reschedule: "New time",
+};
+
+/** Messages that are about one specific call (need a calendar event). */
+export const CALL_TEMPLATES: TemplateKey[] = ["reminder", "reminder10", "reminder5", "started", "noshow", "confirm", "reschedule"];
+/** Messages that are about the client in general. */
+export const CLIENT_TEMPLATES: TemplateKey[] = ["onboarding", "workout", "noshow"];
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
-  onboarding: `Hi {first_name}, {coach_first_name} this side from ElevateNow !!
+  onboarding: `Hi {first_name}, {coach_first_name} this side... Your Fitness Coach, from ElevateNow !!
 
 Hope you're doing great! 💪
 
@@ -116,6 +155,27 @@ Looking forward to helping you get started on your transformation! 🚀`,
   reminder: `Hey good morning hope you are doing great 😃 , we have a call today 💫 pls join at {time}
 
 {link}`,
+  reminder10: `Hi {first_name}! ⏰ Just a quick reminder — our {call_name} starts in 10 minutes. See you there! 💪
+
+{link}`,
+  reminder5: `Hi {first_name}, we're starting in 5 minutes 🙌 Please join from the link below.
+
+{link}`,
+  started: `Hi {first_name}! 👋 I've started the call and I'm waiting for you — you can join now, we're good to go! 🚀
+
+{link}`,
+  noshow: `Hey {first_name}, as you didn't join the call, I assume you got busy 😊 No worries at all! Just let me know when we can take the call next and I'll book the slot for you. 💪`,
+  workout: `Hi {first_name}! 👋
+
+Your workout plan has been shared with you on the app. 💪
+
+Please go through the plan once before starting, especially the instructions, reps, sets, rest time, and exercise guidelines.
+
+For your first few sessions, focus more on correct form and understanding the movements rather than rushing to complete the workout. If you experience any difficulty, discomfort, or are unsure about an exercise, please let me know.
+
+I'll also be checking in with you regarding your workout experience and progress so we can make adjustments whenever needed.
+
+Stay consistent, follow the plan, and let's work towards your goal step by step! 🔥`,
   confirm: `Hi {first_name}, your {call_name} is booked for {date} at {time} ✅
 
 Join here: {link}
@@ -275,4 +335,83 @@ export function extractMeetingLink(event: {
   const zoom = /https?:\/\/[\w.-]*zoom\.us\/[^\s"<>)]+/i.exec(text)?.[0];
   if (zoom) return zoom;
   return event.hangoutLink ?? null;
+}
+
+
+// ---------- Call status (mirrors Dhruv's calendar colours) ----------
+
+/** Google Calendar colour "Banana" — Dhruv paints calls that didn't happen this colour. */
+export const MISSED_COLOR_ID = "5";
+
+export type CallStatus = "upcoming" | "live" | "done" | "missed";
+
+/**
+ * missed   — the event is banana yellow in Google Calendar (didn't happen, needs a new slot)
+ * done     — ended and not yellow, or marked done in the app
+ * live     — happening right now
+ * upcoming — later today or in the future
+ */
+export function callStatus(
+  call: { start: string; end: string; colorId?: string | null; marked?: string | null },
+  now: Date = new Date(),
+): CallStatus {
+  if (call.colorId === MISSED_COLOR_ID) return "missed";
+  const t = now.getTime();
+  if (call.marked === "done" || new Date(call.end).getTime() <= t) return "done";
+  if (new Date(call.start).getTime() <= t) return "live";
+  return "upcoming";
+}
+
+/** The one-tap message(s) that make sense for a call right now. */
+export function suggestedMessages(
+  call: { start: string; status: CallStatus },
+  now: Date = new Date(),
+): TemplateKey[] {
+  if (call.status === "missed") return ["noshow"];
+  if (call.status === "live") return ["started"];
+  if (call.status === "done") return [];
+  const minsToStart = (new Date(call.start).getTime() - now.getTime()) / 60_000;
+  if (minsToStart <= 20) return ["reminder10", "reminder5"];
+  if (istDateKey(call.start) === istDateKey(now)) return ["reminder"];
+  return ["confirm"];
+}
+
+export type DaySummary = {
+  total: number;
+  done: number;
+  missed: number;
+  live: number;
+  upcoming: number;
+  rescheduled: number;
+  byType: Record<CallType, number>;
+};
+
+/**
+ * Day summary. Calls moved off this day still count as "rescheduled", and calls
+ * marked missed that were then moved still count as "missed".
+ */
+export function summarizeDay(
+  calls: { eventId: string; type: CallType; status: CallStatus }[],
+  activity: { event_id: string; action: string }[] = [],
+): DaySummary {
+  const byType: Record<CallType, number> = { ob: 0, demo: 0, weekly: 0 };
+  let done = 0;
+  let live = 0;
+  let upcoming = 0;
+  const missedIds = new Set<string>();
+  for (const c of calls) {
+    byType[c.type] += 1;
+    if (c.status === "missed") missedIds.add(c.eventId);
+    else if (c.status === "done") done += 1;
+    else if (c.status === "live") live += 1;
+    else upcoming += 1;
+  }
+  const movedAway = new Set<string>();
+  for (const a of activity) {
+    if (a.action === "rescheduled") movedAway.add(a.event_id);
+  }
+  for (const a of activity) {
+    if (a.action === "missed" && movedAway.has(a.event_id)) missedIds.add(a.event_id);
+  }
+  return { total: calls.length, done, missed: missedIds.size, live, upcoming, rescheduled: movedAway.size, byType };
 }

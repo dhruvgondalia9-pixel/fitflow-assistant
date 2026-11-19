@@ -8,6 +8,13 @@
       "when": 1794903129663,
       "tag": "0000_coach_desk_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795069957833,
+      "tag": "0001_message_templates_and_call_activity",
+      "breakpoints": true
     }
   ]
 }

@@ -50,6 +50,8 @@
   --color-call-ob: var(--call-ob);
   --color-call-demo: var(--call-demo);
   --color-call-weekly: var(--call-weekly);
+  --color-missed: var(--missed);
+  --color-missed-foreground: var(--missed-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -112,6 +114,8 @@
   --call-ob: oklch(0.68 0.16 40);
   --call-demo: oklch(0.62 0.13 250);
   --call-weekly: oklch(0.62 0.14 155);
+  --missed: oklch(0.9 0.16 98);
+  --missed-foreground: oklch(0.32 0.07 80);
   --border: oklch(0.9 0.015 100);
   --input: oklch(0.88 0.018 100);
   --ring: oklch(0.55 0.12 140);
@@ -156,6 +160,8 @@
   --call-ob: oklch(0.72 0.16 40);
   --call-demo: oklch(0.7 0.13 250);
   --call-weekly: oklch(0.7 0.14 155);
+  --missed: oklch(0.85 0.16 98);
+  --missed-foreground: oklch(0.25 0.06 80);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.9 0.19 125);
@@ -211,6 +217,14 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-muted-foreground);
+  }
+  .missed-stripes {
+    background-color: var(--color-missed);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 6px,
+      oklch(1 0 0 / 35%) 6px 12px
+    );
   }
   .tabular {
     font-variant-numeric: tabular-nums;

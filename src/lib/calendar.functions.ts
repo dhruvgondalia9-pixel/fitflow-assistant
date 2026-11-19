@@ -5,17 +5,20 @@ import { calendarFetch, getBusy, listEvents, type GEvent } from "./google-calend
 import { loadSettings, requireCoach } from "./coach.server";
 import {
   CALL_TYPES,
+  MISSED_COLOR_ID,
   TIME_ZONE,
   WEEKLY_RRULE,
   addDaysKey,
   addMinutesIso,
   buildTitle,
+  callStatus,
   extractMeetingLink,
   istDateKey,
   parseTitle,
   stageAfterBooking,
   toIstIso,
   untilBefore,
+  type CallStatus,
   type CallType,
 } from "./coach-rules";
 
@@ -32,10 +35,45 @@ export type CallDTO = {
   end: string;
   link: string | null;
   htmlLink: string | null;
+  colorId: string | null;
+  status: CallStatus;
   sentKinds: string[];
 };
 
+/** Anything else on the calendar (meetings, blocks, all-day events). */
+export type OtherEventDTO = {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  link: string | null;
+  htmlLink: string | null;
+};
+
 type ClientRow = { id: string; ehr_id: string | null; phone: string | null; full_name: string; stage: string };
+
+function isCallEvent(e: GEvent) {
+  return !!parseTitle(e.summary) || e.extendedProperties?.private?.["app"] === "elevate-desk";
+}
+
+function toOther(e: GEvent): OtherEventDTO | null {
+  if (e.eventType === "workingLocation" || e.eventType === "birthday") return null;
+  if (e.attendees?.some((a) => a.self && a.responseStatus === "declined")) return null;
+  const allDay = !e.start?.dateTime;
+  const start = e.start?.dateTime ?? (e.start?.date ? toIstIso(e.start.date, "00:00") : null);
+  const end = e.end?.dateTime ?? (e.end?.date ? toIstIso(e.end.date, "00:00") : null);
+  if (!start || !end) return null;
+  return {
+    id: e.id,
+    title: e.summary || "(busy)",
+    start: new Date(start).toISOString(),
+    end: new Date(end).toISOString(),
+    allDay,
+    link: extractMeetingLink(e),
+    htmlLink: e.htmlLink ?? null,
+  };
+}
 
 function toCall(e: GEvent, clients: ClientRow[]): Omit<CallDTO, "sentKinds"> | null {
   if (!e.start?.dateTime || !e.end?.dateTime) return null;
@@ -47,6 +85,8 @@ function toCall(e: GEvent, clients: ClientRow[]): Omit<CallDTO, "sentKinds"> | n
     clients.find((c) => priv["clientId"] && c.id === priv["clientId"]) ??
     clients.find((c) => parsed && c.ehr_id && c.ehr_id === parsed.ehrId) ??
     null;
+  const start = new Date(e.start.dateTime).toISOString();
+  const end = new Date(e.end.dateTime).toISOString();
   return {
     eventId: e.id,
     seriesId: e.recurringEventId ?? null,
@@ -56,10 +96,12 @@ function toCall(e: GEvent, clients: ClientRow[]): Omit<CallDTO, "sentKinds"> | n
     ehrId: parsed?.ehrId ?? client?.ehr_id ?? "",
     clientId: client?.id ?? null,
     clientPhone: client?.phone ?? null,
-    start: new Date(e.start.dateTime).toISOString(),
-    end: new Date(e.end.dateTime).toISOString(),
+    start,
+    end,
     link: extractMeetingLink(e),
     htmlLink: e.htmlLink ?? null,
+    colorId: e.colorId ?? null,
+    status: callStatus({ start, end, colorId: e.colorId, marked: priv["callStatus"] }),
   };
 }
 
@@ -81,6 +123,10 @@ export const getCalls = createServerFn({ method: "POST" })
     const timeMax = toIstIso(addDaysKey(data.fromDate, data.days), "00:00");
     const [events, clients] = await Promise.all([listEvents(timeMin, timeMax), loadClients(context.supabase)]);
     const calls = events.map((e) => toCall(e, clients)).filter((c): c is NonNullable<typeof c> => !!c);
+    const others = events
+      .filter((e) => !isCallEvent(e))
+      .map(toOther)
+      .filter((o): o is OtherEventDTO => !!o);
 
     const ids = calls.map((c) => c.eventId);
     const sent: Record<string, string[]> = {};
@@ -104,7 +150,84 @@ export const getCalls = createServerFn({ method: "POST" })
         link: c.link ?? settings.defaultZoomLink,
         sentKinds: sent[c.eventId] ?? [],
       })) as CallDTO[],
+      others,
     };
+  });
+
+/** Calls painted banana yellow in the last two weeks — still waiting for a new slot. */
+export const getMissedCalls = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireCoach(context);
+    const settings = await loadSettings(context);
+    const today = istDateKey();
+    const [events, clients] = await Promise.all([
+      listEvents(toIstIso(addDaysKey(today, -14), "00:00"), new Date().toISOString(), 4),
+      loadClients(context.supabase),
+    ]);
+    const calls = events
+      .filter((e) => e.colorId === MISSED_COLOR_ID)
+      .map((e) => toCall(e, clients))
+      .filter((c): c is NonNullable<typeof c> => !!c)
+      .reverse();
+    const ids = calls.map((c) => c.eventId);
+    const sent: Record<string, string[]> = {};
+    if (ids.length) {
+      const { data: logs } = await context.supabase.from("message_log").select("event_id, kind").in("event_id", ids);
+      for (const log of logs ?? []) if (log.event_id) (sent[log.event_id] ??= []).push(log.kind);
+    }
+    return {
+      calls: calls.map((c) => ({ ...c, link: c.link ?? settings.defaultZoomLink, sentKinds: sent[c.eventId] ?? [] })) as CallDTO[],
+    };
+  });
+
+/** Mark a call as not done (banana yellow in Google Calendar), done, or clear the mark. */
+export const setCallStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ eventId: z.string().min(1).max(300), status: z.enum(["missed", "done", "clear"]) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireCoach(context);
+    const enc = encodeURIComponent;
+    const event = await calendarFetch<GEvent>(`/calendars/primary/events/${enc(data.eventId)}`);
+    const priv = event.extendedProperties?.private ?? {};
+    const wasMissed = event.colorId === MISSED_COLOR_ID;
+    const restoredColor = priv["prevColorId"] || null;
+
+    let body: Record<string, unknown>;
+    if (data.status === "missed") {
+      body = {
+        colorId: MISSED_COLOR_ID,
+        extendedProperties: {
+          private: { callStatus: "missed", prevColorId: wasMissed ? (priv["prevColorId"] ?? "") : (event.colorId ?? "") },
+        },
+      };
+    } else {
+      body = {
+        ...(wasMissed ? { colorId: restoredColor } : {}),
+        extendedProperties: { private: { callStatus: data.status === "done" ? "done" : "" } },
+      };
+    }
+    const updated = await calendarFetch<GEvent>(`/calendars/primary/events/${enc(data.eventId)}`, {
+      method: "PATCH",
+      body,
+    });
+
+    const clients = await loadClients(context.supabase);
+    const call = toCall(updated, clients);
+    if (call) {
+      const { error } = await context.supabase.from("call_activity").insert({
+        event_id: data.eventId,
+        client_id: call.clientId,
+        call_type: call.type,
+        client_name: call.clientName,
+        action: data.status === "clear" ? "cleared" : data.status,
+        call_start: call.start,
+      });
+      if (error) console.error("call_activity insert failed", error.message);
+    }
+    return { eventId: updated.id, colorId: updated.colorId ?? null };
   });
 
 export const getDayAvailability = createServerFn({ method: "POST" })
@@ -247,11 +370,27 @@ export const rescheduleCall = createServerFn({ method: "POST" })
         });
       }
     } else {
+      // A "not done" call that gets a new slot is no longer pending: drop the yellow.
+      const wasMissed = instance.colorId === MISSED_COLOR_ID;
+      const prev = instance.extendedProperties?.private?.["prevColorId"] || null;
       updated = await calendarFetch<GEvent>(`/calendars/primary/events/${enc(data.eventId)}`, {
         method: "PATCH",
-        body: timing,
+        body: wasMissed
+          ? { ...timing, colorId: prev, extendedProperties: { private: { callStatus: "" } } }
+          : timing,
       });
     }
+    const parsed = parseTitle(instance.summary);
+    const { error: logError } = await context.supabase.from("call_activity").insert({
+      event_id: data.eventId,
+      client_id: null,
+      call_type: parsed?.type ?? instance.extendedProperties?.private?.["callType"] ?? null,
+      client_name: parsed?.clientName ?? null,
+      action: "rescheduled",
+      call_start: new Date(instance.start.dateTime).toISOString(),
+      new_start: start,
+    });
+    if (logError) console.error("call_activity insert failed", logError.message);
     return {
       eventId: updated.id,
       start,
