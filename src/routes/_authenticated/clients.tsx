@@ -2,20 +2,36 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarPlus, Download, Loader2, Pencil, Plus, Send } from "lucide-react";
+import { CalendarPlus, ChevronDown, Download, Loader2, MessageCircle, Pencil, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { WhatsAppDialog, type WhatsAppDraft } from "@/components/app/WhatsAppDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { importClientsFromCalendar } from "@/lib/calendar.functions";
-import { CLIENT_STAGES, nextCallTypeForStage, normalizePhone, stageLabel } from "@/lib/coach-rules";
+import {
+  CLIENT_STAGES,
+  CLIENT_TEMPLATES,
+  TEMPLATE_LABELS,
+  firstName,
+  nextCallTypeForStage,
+  normalizePhone,
+  stageLabel,
+  type TemplateKey,
+} from "@/lib/coach-rules";
 import { buildMessage } from "@/lib/messages";
 import { clientsQuery, settingsQuery, type Client } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -103,12 +119,12 @@ function ClientsPage() {
     }
   }
 
-  function onboarding(c: Client) {
+  function message(c: Client, kind: TemplateKey | "custom") {
     if (!settings) return;
     setDraft({
-      title: `Onboarding message · ${c.full_name}`,
-      kind: "onboarding",
-      text: buildMessage("onboarding", settings, { clientName: c.full_name }),
+      title: `${kind === "custom" ? "Message" : TEMPLATE_LABELS[kind]} · ${c.full_name}`,
+      kind,
+      text: kind === "custom" ? `Hi ${firstName(c.full_name)}! 👋 ` : buildMessage(kind, settings, { clientName: c.full_name }),
       clientId: c.id,
       clientName: c.full_name,
       phone: c.phone,
@@ -177,10 +193,26 @@ function ClientsPage() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {(c.stage === "new" || c.stage === "onboarding_sent") && (
-                  <Button size="sm" variant={c.onboarding_sent_at ? "outline" : "whatsapp"} onClick={() => onboarding(c)}>
-                    <Send /> {c.onboarding_sent_at ? "Resend onboarding" : "Send onboarding"}
+                  <Button size="sm" variant={c.onboarding_sent_at ? "outline" : "whatsapp"} onClick={() => message(c, "onboarding")}>
+                    <Send /> {c.onboarding_sent_at ? "Resend introduction" : "Send introduction"}
                   </Button>
                 )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="soft">
+                      <MessageCircle /> Message <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {CLIENT_TEMPLATES.map((k) => (
+                      <DropdownMenuItem key={k} onSelect={() => message(c, k)}>
+                        {TEMPLATE_LABELS[k]}
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => message(c, "custom")}>Write my own…</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button asChild size="sm" variant="soft">
                   <Link to="/book" search={{ clientId: c.id, type: nextCallTypeForStage(c.stage) }}>
                     <CalendarPlus /> Book

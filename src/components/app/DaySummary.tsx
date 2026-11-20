@@ -1,0 +1,64 @@
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
+import { CALL_TYPES, formatDateKey, type CallType, type DaySummary as Summary } from "@/lib/coach-rules";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const TYPE_BAR: Record<CallType, string> = { ob: "bg-call-ob", demo: "bg-call-demo", weekly: "bg-call-weekly" };
+
+export function DaySummary({ dateKey, summary }: { dateKey: string; summary: Summary }) {
+  const s = summary;
+  const tiles = [
+    { label: "Done", value: s.done, className: "text-success" },
+    { label: "Not done", value: s.missed, className: "text-missed-foreground", bg: "bg-missed/30" },
+    { label: "Moved", value: s.rescheduled, className: "text-call-demo" },
+    { label: "Still to come", value: s.upcoming + s.live, className: "text-foreground" },
+  ];
+  const maxType = Math.max(1, ...Object.values(s.byType));
+
+  function copy() {
+    const text = [
+      `Day summary · ${formatDateKey(dateKey)}`,
+      `Total calls: ${s.total}`,
+      `Done: ${s.done} | Not done: ${s.missed} | Moved: ${s.rescheduled} | Still to come: ${s.upcoming + s.live}`,
+      `OB assessment: ${s.byType.ob} | Demo: ${s.byType.demo} | Weekly: ${s.byType.weekly}`,
+    ].join("\n");
+    navigator.clipboard.writeText(text);
+    toast.success("Summary copied");
+  }
+
+  return (
+    <section className="surface-card p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="eyebrow">Day summary</p>
+          <h2 className="text-xl font-bold">
+            {s.total} {s.total === 1 ? "call" : "calls"} on {formatDateKey(dateKey)}
+          </h2>
+        </div>
+        <Button variant="ghost" size="sm" onClick={copy}>
+          <Copy /> Copy
+        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {tiles.map((t) => (
+          <div key={t.label} className={cn("rounded-lg bg-muted/60 p-3", t.bg)}>
+            <p className={cn("font-display text-3xl font-extrabold tabular", t.className)}>{t.value}</p>
+            <p className="text-xs font-medium text-muted-foreground">{t.label}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5 space-y-2">
+        {(["ob", "demo", "weekly"] as const).map((t) => (
+          <div key={t} className="flex items-center gap-3 text-sm">
+            <span className="w-28 shrink-0 font-medium">{t === "ob" ? "OB assessment" : CALL_TYPES[t].short}</span>
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className={cn("h-full rounded-full", TYPE_BAR[t])} style={{ width: `${(s.byType[t] / maxType) * 100}%` }} />
+            </div>
+            <span className="tabular w-6 text-right font-bold">{s.byType[t]}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck2, Loader2, MessageCircle, RotateCcw } from "lucide-react";
+import { CalendarCheck2, Loader2, MessageCircle, RotateCcw, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_TEMPLATES, TEMPLATE_FIELDS, type TemplateKey } from "@/lib/coach-rules";
+import { DEFAULT_TEMPLATES, TEMPLATE_FIELDS, TEMPLATE_KEYS, type TemplateKey } from "@/lib/coach-rules";
+import { templatesToSave } from "@/lib/settings-shape";
 import { accessQuery, settingsQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -26,10 +27,15 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 const TEMPLATE_INFO: Record<TemplateKey, { title: string; when: string }> = {
-  onboarding: { title: "Onboarding (first message)", when: "Sent from the Clients page to new clients." },
-  reminder: { title: "Morning reminder", when: "Sent on the day of the call." },
+  onboarding: { title: "Introduction (first message)", when: "Sent to new clients to ask their preferred time for the assessment call." },
+  reminder: { title: "Morning reminder", when: "Sent on the morning of the call (around 9 AM)." },
+  reminder10: { title: "10 minutes before", when: "One tap from the call, 10 minutes before it starts." },
+  reminder5: { title: "5 minutes before", when: "One tap from the call, 5 minutes before it starts." },
+  started: { title: "Call started — join now", when: "When you've started the call and the client can join." },
+  noshow: { title: "Didn't join", when: "After you end a call the client didn't join (yellow calls)." },
+  workout: { title: "Workout shared", when: "After you upload the client's workout on their app." },
   confirm: { title: "Booking details", when: "Sent after you book a call." },
-  reschedule: { title: "Reschedule", when: "Sent after you move a call." },
+  reschedule: { title: "New time", when: "Sent after you move a call." },
 };
 
 function SettingsPage() {
@@ -63,10 +69,11 @@ function SettingsPage() {
       work_start_hour: hours.start,
       work_end_hour: hours.end,
       stretch_end_hour: Math.max(hours.stretch, hours.end),
-      onboarding_template: templates.onboarding,
-      reminder_template: templates.reminder,
-      confirm_template: templates.confirm,
-      reschedule_template: templates.reschedule,
+      message_templates: templatesToSave(templates),
+      onboarding_template: null,
+      reminder_template: null,
+      confirm_template: null,
+      reschedule_template: null,
     });
     setSaving(false);
     if (error) {
@@ -148,8 +155,26 @@ function SettingsPage() {
               <Badge variant="warning">Tap-to-send</Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Messages open in your WhatsApp ready to send. Automatic sending and reading replies turn on once your number is
-              on WhatsApp Business.
+              Every message opens in your WhatsApp with the text filled in — you just tap send. Fully automatic sending (and the
+              app reading client replies) needs your number connected through Meta's official WhatsApp Business connection.
+            </p>
+          </section>
+
+          <section className="surface-card space-y-3 p-6">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Smartphone className="size-5" /> Use it on your phone
+            </h2>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+              <li>Open the published app link on your phone.</li>
+              <li>
+                <b>Android (Chrome):</b> tap ⋮ → <i>Add to Home screen</i> / <i>Install app</i>.
+              </li>
+              <li>
+                <b>iPhone (Safari):</b> tap Share → <i>Add to Home Screen</i>.
+              </li>
+            </ol>
+            <p className="text-xs text-muted-foreground">
+              It opens full-screen like an app. Messages open straight in WhatsApp Business on the same phone.
             </p>
           </section>
         </div>
@@ -166,7 +191,7 @@ function SettingsPage() {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">These get filled in automatically for each client.</p>
           </div>
-          {(Object.keys(TEMPLATE_INFO) as TemplateKey[]).map((k) => (
+          {TEMPLATE_KEYS.map((k) => (
             <div key={k} className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor={`t-${k}`}>{TEMPLATE_INFO[k].title}</Label>
@@ -181,7 +206,7 @@ function SettingsPage() {
               <p className="text-xs text-muted-foreground">{TEMPLATE_INFO[k].when}</p>
               <Textarea
                 id={`t-${k}`}
-                rows={k === "onboarding" ? 12 : 5}
+                rows={k === "onboarding" || k === "workout" ? 12 : 5}
                 value={templates[k]}
                 onChange={(e) => setTemplates({ ...templates, [k]: e.target.value })}
               />

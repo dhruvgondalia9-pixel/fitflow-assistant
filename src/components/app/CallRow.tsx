@@ -1,36 +1,79 @@
-import { CalendarClock, Check, ExternalLink, MessageCircle, Video } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  CircleCheck,
+  CircleSlash,
+  ExternalLink,
+  Loader2,
+  MessageCircle,
+  MoreHorizontal,
+  PencilLine,
+  Undo2,
+  Video,
+} from "lucide-react";
 import type { CallDTO } from "@/lib/calendar.functions";
-import { formatTime12 } from "@/lib/coach-rules";
+import {
+  CALL_TEMPLATES,
+  TEMPLATE_LABELS,
+  formatDateShort,
+  formatTime12,
+  istDateKey,
+  suggestedMessages,
+  type TemplateKey,
+} from "@/lib/coach-rules";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CallTypeBadge } from "./CallTypeBadge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import type { CallActionsApi } from "./CallActions";
+import { CallTypeBadge } from "./CallTypeBadge";
 
-export function CallRow({
-  call,
-  primaryAction,
-  onPrimary,
-  onReschedule,
-}: {
-  call: CallDTO;
-  primaryAction: "reminder" | "confirm";
-  onPrimary: () => void;
-  onReschedule: () => void;
-}) {
-  const sent = call.sentKinds.includes(primaryAction);
-  const past = new Date(call.end).getTime() < Date.now();
+const MENU_MESSAGES: TemplateKey[] = [...CALL_TEMPLATES, "workout"];
+
+export function CallRow({ call, actions, showDate = false }: { call: CallDTO; actions: CallActionsApi; showDate?: boolean }) {
+  const { status } = call;
+  const suggestions = suggestedMessages(call);
+  const busy = actions.busyId === call.eventId;
+  const sent = (k: TemplateKey) => call.sentKinds.includes(k);
+  const isToday = istDateKey(call.start) === istDateKey();
+
   return (
     <div
+      id={`call-${call.eventId}`}
       className={cn(
-        "surface-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center",
-        past ? "opacity-55" : "animate-rise",
+        "surface-card relative flex scroll-mt-24 flex-col gap-3 overflow-hidden p-4 sm:flex-row sm:items-center",
+        status === "missed" && "border-missed bg-missed/15",
+        status === "done" && "opacity-70",
+        status !== "done" && "animate-rise",
       )}
     >
+      {status === "missed" && <span className="missed-stripes absolute inset-y-0 left-0 w-1.5" aria-hidden />}
+      {status === "live" && <span className="absolute inset-y-0 left-0 w-1.5 bg-accent" aria-hidden />}
       <div className="flex items-center gap-4 sm:w-60 sm:shrink-0">
-        <div className="tabular w-24 whitespace-nowrap font-display text-xl font-bold">{formatTime12(call.start)}</div>
+        <div className="w-24">
+          <div className="tabular whitespace-nowrap font-display text-xl font-bold">{formatTime12(call.start)}</div>
+          {(showDate || !isToday) && <div className="text-xs text-muted-foreground">{formatDateShort(call.start)}</div>}
+        </div>
         <CallTypeBadge type={call.type} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{call.clientName}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="truncate font-semibold">{call.clientName}</p>
+          {status === "missed" && <Badge variant="missed">Not done · needs new slot</Badge>}
+          {status === "live" && (
+            <Badge variant="success" className="gap-1.5">
+              <span className="size-1.5 animate-pulse-dot rounded-full bg-success" /> On now
+            </Badge>
+          )}
+          {status === "done" && <span className="text-xs font-medium text-muted-foreground">Done</span>}
+        </div>
         <p className="truncate text-xs text-muted-foreground">
           EHR {call.ehrId || "—"}
           {!call.clientPhone && <span className="ml-2 text-warning-foreground">· no WhatsApp number saved</span>}
@@ -38,28 +81,90 @@ export function CallRow({
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {call.link ? (
+        {call.link && status !== "missed" && (
           <Button asChild variant="ghost" size="icon" aria-label="Open Zoom">
             <a href={call.link} target="_blank" rel="noreferrer">
               <Video />
             </a>
           </Button>
-        ) : (
-          call.htmlLink && (
-            <Button asChild variant="ghost" size="sm">
-              <a href={call.htmlLink} target="_blank" rel="noreferrer">
-                Add Zoom <ExternalLink />
-              </a>
-            </Button>
-          )
         )}
-        <Button variant="soft" size="sm" onClick={onReschedule}>
-          <CalendarClock /> Reschedule
-        </Button>
-        <Button variant={sent ? "outline" : "whatsapp"} size="sm" onClick={onPrimary}>
-          {sent ? <Check /> : <MessageCircle />}
-          {sent ? "Sent · resend" : primaryAction === "reminder" ? "Send reminder" : "Send details"}
-        </Button>
+        {!call.link && call.htmlLink && status !== "done" && (
+          <Button asChild variant="ghost" size="sm">
+            <a href={call.htmlLink} target="_blank" rel="noreferrer">
+              Add Zoom <ExternalLink />
+            </a>
+          </Button>
+        )}
+
+        {status === "missed" && (
+          <Button variant="energy" size="sm" onClick={() => actions.reschedule(call)}>
+            <CalendarClock /> Reschedule
+          </Button>
+        )}
+        {suggestions.map((k) => (
+          <Button key={k} variant={sent(k) ? "outline" : "whatsapp"} size="sm" onClick={() => actions.sendNow(call, k)}>
+            {sent(k) ? <Check /> : <MessageCircle />}
+            {TEMPLATE_LABELS[k]}
+          </Button>
+        ))}
+        {status === "live" && (
+          <Button variant="soft" size="sm" onClick={() => actions.setStatus(call, "missed")} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <CircleSlash />} Not done
+          </Button>
+        )}
+        {status === "done" && isToday && (
+          <Button variant="ghost" size="sm" onClick={() => actions.setStatus(call, "missed")} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <CircleSlash />} Didn't happen
+          </Button>
+        )}
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={`More for ${call.clientName}`}>
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuLabel>Send on WhatsApp</DropdownMenuLabel>
+            {MENU_MESSAGES.map((k) => (
+              <DropdownMenuItem key={k} onSelect={() => actions.sendNow(call, k)}>
+                <MessageCircle /> {TEMPLATE_LABELS[k]}
+                {sent(k) && <Check className="ml-auto text-success" />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onSelect={() => actions.edit(call, suggestions[0] ?? "confirm")}>
+              <PencilLine /> Edit a message first…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>This call</DropdownMenuLabel>
+            {status !== "missed" && (
+              <DropdownMenuItem onSelect={() => actions.reschedule(call)}>
+                <CalendarClock /> Reschedule
+              </DropdownMenuItem>
+            )}
+            {status === "missed" ? (
+              <>
+                <DropdownMenuItem onSelect={() => actions.setStatus(call, "done")}>
+                  <CircleCheck /> It happened — mark done
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => actions.setStatus(call, "clear")}>
+                  <Undo2 /> Remove yellow mark
+                </DropdownMenuItem>
+              </>
+            ) : (
+              <DropdownMenuItem onSelect={() => actions.setStatus(call, "missed")}>
+                <CircleSlash /> Mark not done (yellow)
+              </DropdownMenuItem>
+            )}
+            {call.htmlLink && (
+              <DropdownMenuItem asChild>
+                <a href={call.htmlLink} target="_blank" rel="noreferrer">
+                  <ExternalLink /> Open in Google Calendar
+                </a>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );

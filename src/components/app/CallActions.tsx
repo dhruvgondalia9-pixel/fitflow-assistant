@@ -1,28 +1,84 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import type { CallDTO } from "@/lib/calendar.functions";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { setCallStatus, type CallDTO } from "@/lib/calendar.functions";
+import { TEMPLATE_LABELS, normalizePhone, type TemplateKey } from "@/lib/coach-rules";
 import { buildMessage } from "@/lib/messages";
 import { settingsQuery } from "@/lib/queries";
+import { logMessage, openWhatsApp } from "@/lib/whatsapp-send";
 import { RescheduleDialog } from "./RescheduleDialog";
 import { WhatsAppDialog, type WhatsAppDraft } from "./WhatsAppDialog";
 
-/** Shared state for "send a message about this call" + "reschedule this call". */
+export type CallActionsApi = ReturnType<typeof useCallActions>;
+
+/** Shared actions for a call: one-tap messages, edit-then-send, reschedule, not-done marking. */
 export function useCallActions() {
+  const queryClient = useQueryClient();
   const { data: settings } = useQuery(settingsQuery);
+  const updateStatus = useServerFn(setCallStatus);
   const [draft, setDraft] = useState<WhatsAppDraft | null>(null);
   const [moving, setMoving] = useState<CallDTO | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  function openMessage(call: CallDTO, kind: "reminder" | "confirm") {
+  function refresh() {
+    queryClient.invalidateQueries({ queryKey: ["calls"] });
+    queryClient.invalidateQueries({ queryKey: ["missed"] });
+    queryClient.invalidateQueries({ queryKey: ["activity"] });
+  }
+
+  function textFor(call: CallDTO, kind: TemplateKey) {
+    if (!settings) return "";
+    return buildMessage(kind, settings, { clientName: call.clientName, type: call.type, start: call.start, link: call.link });
+  }
+
+  function edit(call: CallDTO, kind: TemplateKey) {
     if (!settings) return;
     setDraft({
-      title: kind === "reminder" ? `Morning reminder · ${call.clientName}` : `Call details · ${call.clientName}`,
+      title: `${TEMPLATE_LABELS[kind]} · ${call.clientName}`,
       kind,
-      text: buildMessage(kind, settings, { clientName: call.clientName, type: call.type, start: call.start, link: call.link }),
+      text: textFor(call, kind),
       clientId: call.clientId,
       clientName: call.clientName,
       phone: call.clientPhone,
       eventId: call.eventId,
     });
+  }
+
+  /** One tap: opens WhatsApp straight away with the message filled in. */
+  async function sendNow(call: CallDTO, kind: TemplateKey) {
+    if (!settings) return;
+    const phone = normalizePhone(call.clientPhone);
+    if (phone.length < 11) {
+      edit(call, kind);
+      return;
+    }
+    const text = textFor(call, kind);
+    openWhatsApp(phone, text);
+    await logMessage({ clientId: call.clientId, eventId: call.eventId, kind, body: text });
+    toast.success(`${TEMPLATE_LABELS[kind]} ready for ${call.clientName} — tap send in WhatsApp`);
+    refresh();
+  }
+
+  async function setStatus(call: CallDTO, status: "missed" | "done" | "clear") {
+    setBusyId(call.eventId);
+    try {
+      await updateStatus({ data: { eventId: call.eventId, status } });
+      refresh();
+      if (status === "missed") {
+        toast(`${call.clientName}'s call marked not done`, {
+          description: "It's banana yellow in your Google Calendar too.",
+          action: { label: "Send “didn't join”", onClick: () => sendNow(call, "noshow") },
+          duration: 8000,
+        });
+      } else {
+        toast.success(`${call.clientName}'s call marked as done`);
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusyId(null);
+    }
   }
 
   const dialogs = (
@@ -33,6 +89,8 @@ export function useCallActions() {
         onClose={() => setMoving(null)}
         onDone={(call, result) => {
           setMoving(null);
+          queryClient.invalidateQueries({ queryKey: ["missed"] });
+          queryClient.invalidateQueries({ queryKey: ["activity"] });
           if (!settings) return;
           setDraft({
             title: `Tell ${call.clientName} about the new time`,
@@ -53,5 +111,5 @@ export function useCallActions() {
     </>
   );
 
-  return { openMessage, reschedule: setMoving, dialogs };
+  return { sendNow, edit, setStatus, reschedule: setMoving, busyId, dialogs };
 }

@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Send } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { normalizePhone, whatsappLink } from "@/lib/coach-rules";
+import { normalizePhone } from "@/lib/coach-rules";
+import { logMessage, openWhatsApp } from "@/lib/whatsapp-send";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 export type WhatsAppDraft = {
   title: string;
-  kind: "onboarding" | "reminder" | "confirm" | "reschedule" | "reply";
+  kind: string;
   text: string;
   clientId: string | null;
   clientName: string;
@@ -47,27 +47,18 @@ export function WhatsAppDialog({
       toast.error("Add the client's WhatsApp number first");
       return;
     }
-    window.open(whatsappLink(digits, text), "_blank", "noopener");
-    const writes: PromiseLike<unknown>[] = [
-      supabase.from("message_log").insert({
-        client_id: draft.clientId,
-        event_id: draft.eventId ?? null,
-        kind: draft.kind,
-        body: text,
-      }),
-    ];
-    if (draft.clientId) {
-      const patch: { phone?: string; onboarding_sent_at?: string; stage?: string } = {};
-      if (digits !== normalizePhone(draft.phone)) patch.phone = digits;
-      if (draft.kind === "onboarding") {
-        patch.onboarding_sent_at = new Date().toISOString();
-        patch.stage = "onboarding_sent";
-      }
-      if (Object.keys(patch).length) writes.push(supabase.from("clients").update(patch).eq("id", draft.clientId));
-    }
-    await Promise.all(writes);
+    openWhatsApp(digits, text);
+    await logMessage({
+      clientId: draft.clientId,
+      eventId: draft.eventId,
+      kind: draft.kind,
+      body: text,
+      phoneUsed: digits,
+      previousPhone: draft.phone,
+    });
     queryClient.invalidateQueries({ queryKey: ["clients"] });
     queryClient.invalidateQueries({ queryKey: ["calls"] });
+    queryClient.invalidateQueries({ queryKey: ["missed"] });
     toast.success(`WhatsApp opened for ${draft.clientName} — tap send there`);
     onSent?.();
     onClose();
@@ -75,7 +66,7 @@ export function WhatsAppDialog({
 
   return (
     <Dialog open={!!draft} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{draft?.title}</DialogTitle>
           <DialogDescription>Check the message, then open it in WhatsApp to send.</DialogDescription>

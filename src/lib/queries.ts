@@ -38,3 +38,22 @@ export const clientsQuery = queryOptions({
     return data as Client[];
   },
 });
+
+/** "Not done" / moved history for calls that were planned on a given IST day. */
+export function activityQuery(dateKey: string) {
+  return queryOptions({
+    queryKey: ["activity", dateKey],
+    queryFn: async () => {
+      const from = `${dateKey}T00:00:00+05:30`;
+      const to = new Date(new Date(from).getTime() + 24 * 3600_000).toISOString();
+      const { data, error } = await supabase
+        .from("call_activity")
+        .select("event_id, action, call_type, client_name, call_start, new_start, created_at")
+        .gte("call_start", new Date(from).toISOString())
+        .lt("call_start", to)
+        .order("created_at");
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+  });
+}
