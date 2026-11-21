@@ -352,7 +352,7 @@ export type CallStatus = "upcoming" | "live" | "done" | "missed";
  * upcoming — later today or in the future
  */
 export function callStatus(
-  call: { start: string; end: string; colorId?: string | null; marked?: string | null },
+  call: { start: string; end: string; colorId?: string | null | undefined; marked?: string | null | undefined },
   now: Date = new Date(),
 ): CallStatus {
   if (call.colorId === MISSED_COLOR_ID) return "missed";

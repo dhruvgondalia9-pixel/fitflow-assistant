@@ -11,7 +11,7 @@ export function openWhatsApp(phone: string, text: string) {
 /** Records a sent message so the app can show ✓ "sent" next to it. */
 export async function logMessage(opts: {
   clientId: string | null;
-  eventId?: string | null;
+  eventId?: string | null | undefined;
   kind: SendKind;
   body: string;
   phoneUsed?: string;

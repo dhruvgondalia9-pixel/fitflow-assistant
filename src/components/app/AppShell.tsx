@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CalendarPlus, LogOut, MessageSquareText, Settings, Sun, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, LogOut, Megaphone, MessageSquareText, Settings, Sun, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accessQuery } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/book", label: "Book call", icon: CalendarPlus },
   { to: "/schedule", label: "Schedule", icon: CalendarDays },
   { to: "/clients", label: "Clients", icon: Users },
+  { to: "/broadcast", label: "Bulk message", icon: Megaphone },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -70,7 +71,7 @@ export function AppShell() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-4 py-3 text-sidebar-foreground md:hidden">
+      <header className="sticky top-0 z-30 flex pt-[max(0.75rem,env(safe-area-inset-top))] items-center justify-between bg-sidebar px-4 py-3 text-sidebar-foreground md:hidden">
         <Brand />
         <button onClick={signOut} aria-label="Sign out" className="text-sidebar-foreground/80">
           <LogOut className="size-4" />
@@ -83,7 +84,7 @@ export function AppShell() {
         </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-sidebar-border bg-sidebar md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t pb-[env(safe-area-inset-bottom)] border-sidebar-border bg-sidebar md:hidden">
         {NAV.map((item) => (
           <Link
             key={item.to}
