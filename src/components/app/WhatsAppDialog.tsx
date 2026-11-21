@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Send } from "lucide-react";
 import { toast } from "sonner";
-import { normalizePhone } from "@/lib/coach-rules";
+import { LINK_ALWAYS, normalizePhone, toggleLinkInText, type TemplateKey } from "@/lib/coach-rules";
+import { Checkbox } from "@/components/ui/checkbox";
 import { logMessage, openWhatsApp } from "@/lib/whatsapp-send";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +19,8 @@ export type WhatsAppDraft = {
   clientName: string;
   phone: string | null;
   eventId?: string | null;
+  /** Zoom link that can be added with the tick-box (main call messages always include it). */
+  link?: string | null;
 };
 
 export function WhatsAppDialog({
@@ -32,11 +35,14 @@ export function WhatsAppDialog({
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [phone, setPhone] = useState("");
+  const [withLink, setWithLink] = useState(false);
+  const optionalLink = !!draft?.link && !LINK_ALWAYS.includes(draft.kind as TemplateKey);
 
   useEffect(() => {
     if (draft) {
       setText(draft.text);
       setPhone(draft.phone ?? "");
+      setWithLink(!!draft.link && draft.text.includes(draft.link));
     }
   }, [draft]);
 
@@ -80,6 +86,19 @@ export function WhatsAppDialog({
             <Label htmlFor="wa-text">Message</Label>
             <Textarea id="wa-text" value={text} onChange={(e) => setText(e.target.value)} rows={10} className="font-sans text-sm" />
           </div>
+          {optionalLink && (
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <Checkbox
+                checked={withLink}
+                onCheckedChange={(v) => {
+                  const on = v === true;
+                  setWithLink(on);
+                  setText(toggleLinkInText(text, draft!.link!, on));
+                }}
+              />
+              Add Zoom link
+            </label>
+          )}
         </div>
         <DialogFooter className="gap-2 sm:gap-2">
           <Button

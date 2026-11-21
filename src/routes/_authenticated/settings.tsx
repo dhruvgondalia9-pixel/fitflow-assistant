@@ -189,7 +189,10 @@ function SettingsPage() {
                 </span>
               ))}
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">These get filled in automatically for each client.</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              These get filled in automatically for each client. Morning reminder, Booking details and New time always include the
+              Zoom link; the other messages only add it when you tick “Add link”.
+            </p>
           </div>
           {TEMPLATE_KEYS.map((k) => (
             <div key={k} className="space-y-1.5">

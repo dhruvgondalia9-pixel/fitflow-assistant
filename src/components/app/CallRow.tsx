@@ -12,8 +12,10 @@ import {
   Video,
 } from "lucide-react";
 import type { CallDTO } from "@/lib/calendar.functions";
+import { useState } from "react";
 import {
   CALL_TEMPLATES,
+  LINK_ALWAYS,
   TEMPLATE_LABELS,
   formatDateShort,
   formatTime12,
@@ -23,6 +25,7 @@ import {
 } from "@/lib/coach-rules";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +46,8 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
   const busy = actions.busyId === call.eventId;
   const sent = (k: TemplateKey) => call.sentKinds.includes(k);
   const isToday = istDateKey(call.start) === istDateKey();
+  const [addLink, setAddLink] = useState(false);
+  const canAddLink = !!call.link;
 
   return (
     <div id={`call-${call.eventId}`} className="@container scroll-mt-24">
@@ -101,8 +106,13 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
             <CalendarClock /> Reschedule
           </Button>
         )}
+        {canAddLink && suggestions.some((k) => !LINK_ALWAYS.includes(k)) && (
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-muted-foreground">
+            <Checkbox checked={addLink} onCheckedChange={(v) => setAddLink(v === true)} aria-label="Add Zoom link" /> Add link
+          </label>
+        )}
         {suggestions.map((k) => (
-          <Button key={k} variant={sent(k) ? "outline" : "whatsapp"} size="sm" onClick={() => actions.sendNow(call, k)}>
+          <Button key={k} variant={sent(k) ? "outline" : "whatsapp"} size="sm" onClick={() => actions.sendNow(call, k, addLink)}>
             {sent(k) ? <Check /> : <MessageCircle />}
             {TEMPLATE_LABELS[k]}
           </Button>
@@ -125,14 +135,16 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">
-            <DropdownMenuLabel>Send on WhatsApp</DropdownMenuLabel>
+            <DropdownMenuLabel>
+              Send on WhatsApp{canAddLink ? (addLink ? " · with link" : " · link only on main calls") : ""}
+            </DropdownMenuLabel>
             {MENU_MESSAGES.map((k) => (
-              <DropdownMenuItem key={k} onSelect={() => actions.sendNow(call, k)}>
+              <DropdownMenuItem key={k} onSelect={() => actions.sendNow(call, k, addLink)}>
                 <MessageCircle /> {TEMPLATE_LABELS[k]}
                 {sent(k) && <Check className="ml-auto text-success" />}
               </DropdownMenuItem>
             ))}
-            <DropdownMenuItem onSelect={() => actions.edit(call, suggestions[0] ?? "confirm")}>
+            <DropdownMenuItem onSelect={() => actions.edit(call, suggestions[0] ?? "confirm", addLink)}>
               <PencilLine /> Edit a message first…
             </DropdownMenuItem>
             <DropdownMenuSeparator />

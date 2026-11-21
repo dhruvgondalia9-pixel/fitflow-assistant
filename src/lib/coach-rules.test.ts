@@ -6,6 +6,9 @@ import {
   MISSED_COLOR_ID,
   callStatus,
   checkSlot,
+  includesLink,
+  templateWithLink,
+  toggleLinkInText,
   suggestedMessages,
   summarizeDay,
   computeFreeSlots,
@@ -177,5 +180,31 @@ describe("day summary", () => {
     ]);
     expect(s.missed).toBe(1);
     expect(s.rescheduled).toBe(1);
+  });
+});
+
+describe("Zoom link in messages", () => {
+  it("is always included in the main call messages", () => {
+    expect(includesLink("reminder", false)).toBe(true);
+    expect(includesLink("confirm", false)).toBe(true);
+    expect(includesLink("reschedule", false)).toBe(true);
+  });
+  it("is left out of other messages unless 'Add Zoom link' is ticked", () => {
+    for (const k of ["reminder10", "reminder5", "started", "noshow", "workout", "onboarding"]) {
+      expect(includesLink(k, false)).toBe(false);
+      expect(includesLink(k, true)).toBe(true);
+    }
+    const off = fillTemplate(templateWithLink(DEFAULT_TEMPLATES.reminder10, false), { first_name: "Riya", call_name: "weekly call", link: "" });
+    expect(off).not.toContain("zoom");
+  });
+  it("adds the link to a message that has no link line when ticked", () => {
+    const t = fillTemplate(templateWithLink(DEFAULT_TEMPLATES.noshow, true), { first_name: "Riya", link: "https://zoom.us/j/1" });
+    expect(t.endsWith("https://zoom.us/j/1")).toBe(true);
+  });
+  it("toggles the link in edited text without losing the edits", () => {
+    const link = "https://zoom.us/j/1";
+    const on = toggleLinkInText("Hi Riya, see you soon!", link, true);
+    expect(on).toBe(`Hi Riya, see you soon!\n\n${link}`);
+    expect(toggleLinkInText(on, link, false)).toBe("Hi Riya, see you soon!");
   });
 });

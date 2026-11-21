@@ -128,6 +128,7 @@ function ClientsPage() {
       clientId: c.id,
       clientName: c.full_name,
       phone: c.phone,
+      link: settings.defaultZoomLink,
     });
   }
 

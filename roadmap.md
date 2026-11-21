@@ -12,6 +12,7 @@
 - [x] Day summary box (done / not done / moved / by call type)
 - [x] Google-Calendar-style day view incl. other calendar events
 - [x] Installable on phone (Add to Home screen)
-- [ ] Yellow calls on their own "To reschedule" page; Today shows only a short link
+- [x] Yellow calls on their own "To reschedule" page; Today shows only a short link
+- [x] Zoom link always in the main call messages (morning reminder, booking details, new time); other messages get an "Add link" tick-box (off by default)
 - [ ] Automatic WhatsApp sending + 9 AM auto reminders — blocked: needs the WhatsApp Business connection (Meta) set up by Dhruv
 - [ ] Read incoming WhatsApp messages automatically (inbox) — blocked on the same connection

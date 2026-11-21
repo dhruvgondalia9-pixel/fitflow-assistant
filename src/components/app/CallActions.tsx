@@ -27,33 +27,34 @@ export function useCallActions() {
     queryClient.invalidateQueries({ queryKey: ["activity"] });
   }
 
-  function textFor(call: CallDTO, kind: TemplateKey) {
+  function textFor(call: CallDTO, kind: TemplateKey, addLink: boolean) {
     if (!settings) return "";
-    return buildMessage(kind, settings, { clientName: call.clientName, type: call.type, start: call.start, link: call.link });
+    return buildMessage(kind, settings, { clientName: call.clientName, type: call.type, start: call.start, link: call.link, addLink });
   }
 
-  function edit(call: CallDTO, kind: TemplateKey) {
+  function edit(call: CallDTO, kind: TemplateKey, addLink = false) {
     if (!settings) return;
     setDraft({
       title: `${TEMPLATE_LABELS[kind]} · ${call.clientName}`,
       kind,
-      text: textFor(call, kind),
+      text: textFor(call, kind, addLink),
       clientId: call.clientId,
       clientName: call.clientName,
       phone: call.clientPhone,
       eventId: call.eventId,
+      link: call.link,
     });
   }
 
   /** One tap: opens WhatsApp straight away with the message filled in. */
-  async function sendNow(call: CallDTO, kind: TemplateKey) {
+  async function sendNow(call: CallDTO, kind: TemplateKey, addLink = false) {
     if (!settings) return;
     const phone = normalizePhone(call.clientPhone);
     if (phone.length < 11) {
-      edit(call, kind);
+      edit(call, kind, addLink);
       return;
     }
-    const text = textFor(call, kind);
+    const text = textFor(call, kind, addLink);
     openWhatsApp(phone, text);
     await logMessage({ clientId: call.clientId, eventId: call.eventId, kind, body: text });
     toast.success(`${TEMPLATE_LABELS[kind]} ready for ${call.clientName} — tap send in WhatsApp`);
@@ -62,13 +63,22 @@ export function useCallActions() {
 
   async function setStatus(call: CallDTO, status: "missed" | "done" | "clear") {
     setBusyId(call.eventId);
+    const nextStatus =
+      status === "missed" ? "missed" : new Date(call.end).getTime() <= Date.now() || status === "done" ? "done" : new Date(call.start).getTime() <= Date.now() ? "live" : "upcoming";
+    const patch = (old: unknown) => {
+      if (!old || typeof old !== "object" || !("calls" in old)) return old;
+      const o = old as { calls: CallDTO[] };
+      return { ...o, calls: o.calls.map((c) => (c.eventId === call.eventId ? { ...c, status: nextStatus, colorId: status === "missed" ? "5" : null } : c)) };
+    };
+    queryClient.setQueriesData({ queryKey: ["calls"] }, patch);
+    queryClient.setQueriesData({ queryKey: ["missed"] }, patch);
     try {
       await updateStatus({ data: { eventId: call.eventId, status } });
       refresh();
       if (status === "missed") {
         toast(`${call.clientName}'s call marked not done`, {
           description: "It's banana yellow in your Google Calendar too.",
-          action: { label: "Send “didn't join”", onClick: () => sendNow(call, "noshow") },
+          action: { label: "Send “didn't join”", onClick: () => sendNow({ ...call, status: "missed" }, "noshow") },
           duration: 8000,
         });
       } else {
@@ -76,6 +86,7 @@ export function useCallActions() {
       }
     } catch (e) {
       toast.error((e as Error).message);
+      refresh();
     } finally {
       setBusyId(null);
     }
@@ -105,6 +116,7 @@ export function useCallActions() {
             clientName: call.clientName,
             phone: call.clientPhone,
             eventId: result.eventId,
+            link: result.link ?? call.link,
           });
         }}
       />

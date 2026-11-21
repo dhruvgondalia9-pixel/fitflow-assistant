@@ -140,6 +140,31 @@ export const CALL_TEMPLATES: TemplateKey[] = ["reminder", "reminder10", "reminde
 /** Messages that are about the client in general. */
 export const CLIENT_TEMPLATES: TemplateKey[] = ["onboarding", "workout", "noshow"];
 
+/** The main call messages (OB / demo / weekly) always carry the Zoom link. */
+export const LINK_ALWAYS: TemplateKey[] = ["reminder", "confirm", "reschedule"];
+
+/** Other messages only get the link when Dhruv ticks "Add Zoom link". */
+export function includesLink(kind: string, addLinkTicked: boolean) {
+  return LINK_ALWAYS.includes(kind as TemplateKey) || addLinkTicked;
+}
+
+/** Template ready to fill: drops {link} when not wanted, appends it when wanted but missing. */
+export function templateWithLink(template: string, include: boolean) {
+  if (!include) return template;
+  return template.includes("{link}") ? template : `${template.trimEnd()}\n\n{link}`;
+}
+
+/** Add or remove a link in text Dhruv may already have edited. */
+export function toggleLinkInText(text: string, link: string, include: boolean) {
+  const without = text
+    .split("\n")
+    .filter((line) => !line.includes(link))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trimEnd();
+  return include ? `${without}\n\n${link}` : without;
+}
+
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
   onboarding: `Hi {first_name}, {coach_first_name} this side... Your Fitness Coach, from ElevateNow !!
 

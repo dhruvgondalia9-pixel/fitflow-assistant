@@ -11,7 +11,16 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { CLIENT_STAGES, TEMPLATE_LABELS, fillTemplate, firstName, normalizePhone, stageLabel, type TemplateKey } from "@/lib/coach-rules";
+import {
+  CLIENT_STAGES,
+  TEMPLATE_LABELS,
+  fillTemplate,
+  firstName,
+  normalizePhone,
+  stageLabel,
+  templateWithLink,
+  type TemplateKey,
+} from "@/lib/coach-rules";
 import { buildMessage } from "@/lib/messages";
 import { clientsQuery, settingsQuery, type Client } from "@/lib/queries";
 import { logMessage, openWhatsApp } from "@/lib/whatsapp-send";
@@ -44,6 +53,7 @@ function BroadcastPage() {
   const [queue, setQueue] = useState<Client[] | null>(null);
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState<Set<string>>(new Set());
+  const [addLink, setAddLink] = useState(false);
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -55,10 +65,15 @@ function BroadcastPage() {
 
   function textFor(c: Client) {
     if (!settings) return "";
+    const link = addLink ? settings.defaultZoomLink : null;
     if (template === "custom") {
-      return fillTemplate(custom, { first_name: firstName(c.full_name), coach_first_name: settings.coachFirstName });
+      return fillTemplate(templateWithLink(custom, !!link), {
+        first_name: firstName(c.full_name),
+        coach_first_name: settings.coachFirstName,
+        link: link ?? "",
+      });
     }
-    return buildMessage(template, settings, { clientName: c.full_name });
+    return buildMessage(template, settings, { clientName: c.full_name, link, addLink });
   }
 
   function toggle(id: string) {
@@ -235,6 +250,11 @@ function BroadcastPage() {
                 Write <span className="font-mono">{"{first_name}"}</span> and each client gets their own name.
               </p>
             </div>
+          )}
+          {settings?.defaultZoomLink && (
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <Checkbox checked={addLink} onCheckedChange={(v) => setAddLink(v === true)} /> Add Zoom link
+            </label>
           )}
           <div>
             <p className="eyebrow mb-1.5">Preview{preview ? ` · ${preview.full_name}` : ""}</p>
