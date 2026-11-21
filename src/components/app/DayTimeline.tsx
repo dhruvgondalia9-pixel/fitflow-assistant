@@ -3,7 +3,7 @@ import type { CallDTO, OtherEventDTO } from "@/lib/calendar.functions";
 import { CALL_TYPES, formatTime12, istDateKey, istMinutesOfDay, type WorkingHours } from "@/lib/coach-rules";
 import { cn } from "@/lib/utils";
 
-const HOUR_PX = 64;
+const HOUR_PX = 96;
 
 type Block = {
   key: string;
@@ -155,7 +155,7 @@ export function DayTimeline({
             const h = Math.max(20, (b.endMin - b.startMin) * ppm - 2);
             const width = `calc(${100 / b.lanes}% - 6px)`;
             const left = `calc(${(100 / b.lanes) * b.lane}% + 3px)`;
-            const compact = h < 34;
+            const compact = h < 40;
             if (b.call) {
               const c = b.call;
               return (

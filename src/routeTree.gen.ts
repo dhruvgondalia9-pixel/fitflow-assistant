@@ -16,6 +16,7 @@ import { Route as AuthenticatedAssistantRouteImport } from './routes/_authentica
 import { Route as AuthenticatedBookRouteImport } from './routes/_authenticated/book'
 import { Route as AuthenticatedBroadcastRouteImport } from './routes/_authenticated/broadcast'
 import { Route as AuthenticatedClientsRouteImport } from './routes/_authenticated/clients'
+import { Route as AuthenticatedRescheduleRouteImport } from './routes/_authenticated/reschedule'
 import { Route as AuthenticatedScheduleRouteImport } from './routes/_authenticated/schedule'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/today'
@@ -54,6 +55,11 @@ const AuthenticatedClientsRoute = AuthenticatedClientsRouteImport.update({
   path: '/clients',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRescheduleRoute = AuthenticatedRescheduleRouteImport.update({
+  id: '/reschedule',
+  path: '/reschedule',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedScheduleRoute = AuthenticatedScheduleRouteImport.update({
   id: '/schedule',
   path: '/schedule',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/book': typeof AuthenticatedBookRoute
   '/broadcast': typeof AuthenticatedBroadcastRoute
   '/clients': typeof AuthenticatedClientsRoute
+  '/reschedule': typeof AuthenticatedRescheduleRoute
   '/schedule': typeof AuthenticatedScheduleRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/today': typeof AuthenticatedTodayRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/book': typeof AuthenticatedBookRoute
   '/broadcast': typeof AuthenticatedBroadcastRoute
   '/clients': typeof AuthenticatedClientsRoute
+  '/reschedule': typeof AuthenticatedRescheduleRoute
   '/schedule': typeof AuthenticatedScheduleRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/today': typeof AuthenticatedTodayRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/_authenticated/book': typeof AuthenticatedBookRoute
   '/_authenticated/broadcast': typeof AuthenticatedBroadcastRoute
   '/_authenticated/clients': typeof AuthenticatedClientsRoute
+  '/_authenticated/reschedule': typeof AuthenticatedRescheduleRoute
   '/_authenticated/schedule': typeof AuthenticatedScheduleRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/today': typeof AuthenticatedTodayRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/broadcast'
     | '/clients'
+    | '/reschedule'
     | '/schedule'
     | '/settings'
     | '/today'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/broadcast'
     | '/clients'
+    | '/reschedule'
     | '/schedule'
     | '/settings'
     | '/today'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/_authenticated/book'
     | '/_authenticated/broadcast'
     | '/_authenticated/clients'
+    | '/_authenticated/reschedule'
     | '/_authenticated/schedule'
     | '/_authenticated/settings'
     | '/_authenticated/today'
@@ -199,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/reschedule': {
+      id: '/_authenticated/reschedule'
+      path: '/reschedule'
+      fullPath: '/reschedule'
+      preLoaderRoute: typeof AuthenticatedRescheduleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/schedule': {
       id: '/_authenticated/schedule'
       path: '/schedule'
@@ -228,6 +247,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBookRoute: typeof AuthenticatedBookRoute
   AuthenticatedBroadcastRoute: typeof AuthenticatedBroadcastRoute
   AuthenticatedClientsRoute: typeof AuthenticatedClientsRoute
+  AuthenticatedRescheduleRoute: typeof AuthenticatedRescheduleRoute
   AuthenticatedScheduleRoute: typeof AuthenticatedScheduleRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTodayRoute: typeof AuthenticatedTodayRoute
@@ -238,6 +258,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBookRoute: AuthenticatedBookRoute,
   AuthenticatedBroadcastRoute: AuthenticatedBroadcastRoute,
   AuthenticatedClientsRoute: AuthenticatedClientsRoute,
+  AuthenticatedRescheduleRoute: AuthenticatedRescheduleRoute,
   AuthenticatedScheduleRoute: AuthenticatedScheduleRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTodayRoute: AuthenticatedTodayRoute,

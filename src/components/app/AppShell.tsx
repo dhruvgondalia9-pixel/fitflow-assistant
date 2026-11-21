@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CalendarPlus, LogOut, Megaphone, MessageSquareText, Settings, Sun, Users } from "lucide-react";
+import { CalendarDays, CircleSlash, CalendarPlus, LogOut, Megaphone, MessageSquareText, Settings, Sun, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accessQuery } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,11 @@ const NAV = [
   { to: "/assistant", label: "Read message", icon: MessageSquareText },
   { to: "/book", label: "Book call", icon: CalendarPlus },
   { to: "/schedule", label: "Schedule", icon: CalendarDays },
+  { to: "/reschedule", label: "To reschedule", icon: CircleSlash, desktopOnly: true },
   { to: "/clients", label: "Clients", icon: Users },
   { to: "/broadcast", label: "Bulk message", icon: Megaphone },
   { to: "/settings", label: "Settings", icon: Settings },
-] as const;
+] as { to: "/today" | "/assistant" | "/book" | "/schedule" | "/reschedule" | "/clients" | "/broadcast" | "/settings"; label: string; icon: typeof Sun; desktopOnly?: boolean }[];
 
 export function AppShell() {
   const queryClient = useQueryClient();
@@ -85,7 +86,7 @@ export function AppShell() {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t pb-[env(safe-area-inset-bottom)] border-sidebar-border bg-sidebar md:hidden">
-        {NAV.map((item) => (
+        {NAV.filter((item) => !item.desktopOnly).map((item) => (
           <Link
             key={item.to}
             to={item.to}

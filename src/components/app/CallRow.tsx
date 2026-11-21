@@ -45,10 +45,10 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
   const isToday = istDateKey(call.start) === istDateKey();
 
   return (
+    <div id={`call-${call.eventId}`} className="@container scroll-mt-24">
     <div
-      id={`call-${call.eventId}`}
       className={cn(
-        "surface-card relative flex scroll-mt-24 flex-col gap-3 overflow-hidden p-4 sm:flex-row sm:items-center",
+        "surface-card relative flex flex-col gap-3 overflow-hidden p-4 @2xl:flex-row @2xl:items-center",
         status === "missed" && "border-missed bg-missed/15",
         status === "done" && "opacity-70",
         status !== "done" && "animate-rise",
@@ -56,7 +56,7 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
     >
       {status === "missed" && <span className="missed-stripes absolute inset-y-0 left-0 w-1.5" aria-hidden />}
       {status === "live" && <span className="absolute inset-y-0 left-0 w-1.5 bg-accent" aria-hidden />}
-      <div className="flex items-center gap-4 sm:w-60 sm:shrink-0">
+      <div className="flex items-center gap-4 @2xl:w-60 @2xl:shrink-0">
         <div className="w-24">
           <div className="tabular whitespace-nowrap font-display text-xl font-bold">{formatTime12(call.start)}</div>
           {(showDate || !isToday) && <div className="text-xs text-muted-foreground">{formatDateShort(call.start)}</div>}
@@ -166,6 +166,7 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+    </div>
     </div>
   );
 }

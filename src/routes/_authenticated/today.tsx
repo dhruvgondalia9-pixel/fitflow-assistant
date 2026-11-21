@@ -34,7 +34,7 @@ function flash(call: CallDTO) {
   const el = document.getElementById(`call-${call.eventId}`);
   if (!el) return;
   el.scrollIntoView({ behavior: "smooth", block: "center" });
-  el.animate([{ boxShadow: "0 0 0 4px var(--color-accent)" }, { boxShadow: "0 0 0 0 transparent" }], { duration: 1400 });
+  (el.firstElementChild as HTMLElement | null)?.animate([{ boxShadow: "0 0 0 4px var(--color-accent)" }, { boxShadow: "0 0 0 0 transparent" }], { duration: 1400 });
 }
 
 function TodayPage() {
@@ -51,8 +51,7 @@ function TodayPage() {
   const othersToday = (data?.others ?? []).filter(
     (o) => istDateKey(o.start) === today || (o.allDay && o.start <= new Date(`${today}T12:00:00+05:30`).toISOString() && o.end > new Date(`${today}T12:00:00+05:30`).toISOString()),
   );
-  const pending = (missedData?.calls ?? []).filter((c) => istDateKey(c.start) !== today || !todays.some((t) => t.eventId === c.eventId));
-  const missedToday = todays.filter((c) => c.status === "missed");
+  const pendingCount = (missedData?.calls ?? []).length;
   const sent = todays.filter((c) => c.sentKinds.includes("reminder")).length;
   const next = todays.find((c) => c.status === "upcoming" || c.status === "live");
   const summary = summarizeDay(todays, activity);
@@ -89,15 +88,15 @@ function TodayPage() {
           <Progress value={todays.length ? (sent / todays.length) * 100 : 0} className="mt-3 h-2" />
           <p className="mt-2 text-xs text-muted-foreground">Best sent around 9:00 AM</p>
         </div>
-        <a href="#pending" className="surface-card block p-5 transition-shadow hover:shadow-[var(--shadow-lift)]">
+        <Link to="/reschedule" className="surface-card block p-5 transition-shadow hover:shadow-[var(--shadow-lift)]">
           <p className="eyebrow flex items-center gap-1.5">
             <CircleSlash className="size-3.5" /> Needs a new slot
           </p>
           <p className="mt-1 font-display text-3xl font-bold text-missed-foreground">
-            {(missedData?.calls ?? []).length}
+            {pendingCount}
           </p>
-          <p className="mt-2 text-xs text-muted-foreground">Yellow calls from the last 2 weeks</p>
-        </a>
+          <p className="mt-2 text-xs text-muted-foreground">Yellow calls · open the list →</p>
+        </Link>
         <Link to="/assistant" className="surface-card group p-5 transition-shadow hover:shadow-[var(--shadow-lift)]">
           <p className="eyebrow flex items-center gap-1.5">
             <MessageSquareText className="size-3.5" /> Client asking for a time?
@@ -106,21 +105,6 @@ function TodayPage() {
           <p className="mt-2 text-sm font-semibold text-primary group-hover:underline">Read a message →</p>
         </Link>
       </div>
-
-      {(pending.length > 0 || missedToday.length > 0) && (
-        <section id="pending" className="mb-10 scroll-mt-20 rounded-2xl border-2 border-missed bg-missed/20 p-4 sm:p-5">
-          <h2 className="text-xl font-bold">Calls waiting for a new slot</h2>
-          <p className="mb-4 text-sm text-missed-foreground">
-            These are banana yellow in your Google Calendar. Send the “didn't join” message, then reschedule — the yellow clears once
-            it has a new time.
-          </p>
-          <div className="space-y-2">
-            {[...missedToday, ...pending].map((c) => (
-              <CallRow key={c.eventId} call={c} actions={actions} showDate />
-            ))}
-          </div>
-        </section>
-      )}
 
       {isLoading ? (
         <div className="flex items-center gap-2 text-muted-foreground">

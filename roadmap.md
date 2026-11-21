@@ -6,6 +6,12 @@
 - [x] Today page with morning reminders + Zoom link from calendar
 - [x] Reschedule (this week / all following) + reschedule message
 - [x] Read-a-message AI: requested times + calendar availability + suggested reply
-- [ ] Automatic WhatsApp sending + 9 AM auto reminders — blocked: number must move to WhatsApp Business, then connect WhatsApp
-- [ ] Read incoming WhatsApp messages automatically (inbox) — blocked on the same WhatsApp Business connection
-- [ ] Extras to discuss: 15-min-before reminder, no-show follow-up, weekly check-in questions
+- [x] New messages: introduction (new text), 10-min, 5-min, join now, didn't join, workout shared — editable in Settings
+- [x] Bulk message many clients
+- [x] Banana-yellow "not done" calls synced with Google Calendar + options (didn't-join msg, reschedule, mark done)
+- [x] Day summary box (done / not done / moved / by call type)
+- [x] Google-Calendar-style day view incl. other calendar events
+- [x] Installable on phone (Add to Home screen)
+- [ ] Yellow calls on their own "To reschedule" page; Today shows only a short link
+- [ ] Automatic WhatsApp sending + 9 AM auto reminders — blocked: needs the WhatsApp Business connection (Meta) set up by Dhruv
+- [ ] Read incoming WhatsApp messages automatically (inbox) — blocked on the same connection
