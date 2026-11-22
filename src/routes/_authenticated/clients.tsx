@@ -2,9 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CalendarPlus, ChevronDown, Download, Loader2, MessageCircle, Pencil, Plus, Send } from "lucide-react";
+import { CalendarPlus, ChevronDown, Download, Loader2, MessageCircle, Pencil, Phone, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
+import { QuickPhoneEntry } from "@/components/app/QuickPhoneEntry";
 import { WhatsAppDialog, type WhatsAppDraft } from "@/components/app/WhatsAppDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,6 +72,7 @@ function ClientsPage() {
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
   const [draft, setDraft] = useState<WhatsAppDraft | null>(null);
+  const [phoneEntry, setPhoneEntry] = useState(false);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -146,10 +148,15 @@ function ClientsPage() {
       </PageHeader>
 
       {missingPhones > 0 && (
-        <p className="mb-4 rounded-lg bg-warning/20 px-4 py-2.5 text-sm text-warning-foreground">
-          {missingPhones} {missingPhones === 1 ? "client has" : "clients have"} no WhatsApp number yet. Add it once and every message
-          opens straight in their chat.
-        </p>
+        <div className="mb-4 flex flex-col gap-2 rounded-lg bg-warning/20 px-4 py-2.5 text-sm text-warning-foreground sm:flex-row sm:items-center">
+          <p className="flex-1">
+            {missingPhones} {missingPhones === 1 ? "client has" : "clients have"} no WhatsApp number yet. Add it once and every message
+            opens straight in their chat.
+          </p>
+          <Button size="sm" variant="outline" onClick={() => setPhoneEntry(true)}>
+            <Phone /> Add numbers
+          </Button>
+        </div>
       )}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
@@ -289,6 +296,7 @@ function ClientsPage() {
         </DialogContent>
       </Dialog>
       <WhatsAppDialog draft={draft} onClose={() => setDraft(null)} />
+      <QuickPhoneEntry open={phoneEntry} onClose={() => setPhoneEntry(false)} clients={clients} />
     </div>
   );
 }
