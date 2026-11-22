@@ -140,8 +140,8 @@ export const CALL_TEMPLATES: TemplateKey[] = ["reminder", "reminder10", "reminde
 /** Messages that are about the client in general. */
 export const CLIENT_TEMPLATES: TemplateKey[] = ["onboarding", "workout", "noshow"];
 
-/** The main call messages (OB / demo / weekly) always carry the Zoom link. */
-export const LINK_ALWAYS: TemplateKey[] = ["reminder", "confirm", "reschedule"];
+/** Every message about one of the 3 main calls (OB / demo / weekly) always carries the Zoom link. */
+export const LINK_ALWAYS: TemplateKey[] = CALL_TEMPLATES;
 
 /** Other messages only get the link when Dhruv ticks "Add Zoom link". */
 export function includesLink(kind: string, addLinkTicked: boolean) {

@@ -184,13 +184,13 @@ describe("day summary", () => {
 });
 
 describe("Zoom link in messages", () => {
-  it("is always included in the main call messages", () => {
-    expect(includesLink("reminder", false)).toBe(true);
-    expect(includesLink("confirm", false)).toBe(true);
-    expect(includesLink("reschedule", false)).toBe(true);
+  it("is always included in every message about a main call (OB / demo / weekly)", () => {
+    for (const k of ["reminder", "reminder10", "reminder5", "started", "noshow", "confirm", "reschedule"]) {
+      expect(includesLink(k, false)).toBe(true);
+    }
   });
-  it("is left out of other messages unless 'Add Zoom link' is ticked", () => {
-    for (const k of ["reminder10", "reminder5", "started", "noshow", "workout", "onboarding"]) {
+  it("is left out of non-call messages unless 'Add Zoom link' is ticked", () => {
+    for (const k of ["workout", "onboarding"]) {
       expect(includesLink(k, false)).toBe(false);
       expect(includesLink(k, true)).toBe(true);
     }
