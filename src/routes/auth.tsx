@@ -7,6 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import coachImg from "@/assets/coach-desk.jpg";
 import { PhoneAccess } from "@/components/app/PhoneAccess";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Mail, Loader2 } from "lucide-react";
+import { sendEmailSignIn } from "@/lib/email-signin";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -36,6 +40,9 @@ function GoogleLogo() {
 function AuthPage() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [sentEmail, setSentEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -49,7 +56,8 @@ function AuthPage() {
 
   async function signIn(provider: "google" | "lovable") {
     setBusy(provider);
-    const result = await lovable.auth.signInWithOAuth(provider, {
+    try {
+      const result = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: window.location.origin,
       ...(provider === "google" ? { extraParams: { prompt: "select_account" } } : {}),
     });
@@ -59,7 +67,18 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    navigate({ to: "/today", replace: true });
+      navigate({ to: "/today", replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not open sign-in. Try the email option below.");
+    } finally { setBusy(null); }
+  }
+
+  async function emailSignIn() {
+    setBusy("email");
+    setEmailError("");
+    try { setSentEmail(await sendEmailSignIn(email, window.location.origin)); }
+    catch (error) { setEmailError(error instanceof Error ? error.message : "Could not send the sign-in email."); }
+    finally { setBusy(null); }
   }
 
   return (
@@ -81,20 +100,32 @@ function AuthPage() {
             Use your ElevateNow Google account — the same one as your calendar.
           </p>
           <div className="mt-7 flex flex-col gap-3">
-            <button
+            <Button variant="outline"
               type="button"
               onClick={() => signIn("google")}
               disabled={!!busy}
-              className="flex h-11 items-center justify-center gap-2.5 rounded-lg border border-[#747775] bg-[#FFFFFF] px-3 text-sm font-medium text-[#1F1F1F] disabled:opacity-60"
+              className="h-11"
             >
               <GoogleLogo />
               {busy === "google" ? "Opening Google…" : "Continue with Google"}
-            </button>
+            </Button>
             <Button type="button" variant="outline" className="h-11" disabled={!!busy} onClick={() => signIn("lovable")}>
               <LovableMark />
               Continue with Lovable
             </Button>
           </div>
+          <form className="mt-6 space-y-3 border-t border-border pt-5" onSubmit={(event) => { event.preventDefault(); void emailSignIn(); }}>
+            <h2 className="text-sm font-semibold">Sign in with email</h2>
+            <div className="space-y-1.5">
+              <Label htmlFor="signin-email">Account email</Label>
+              <Input id="signin-email" type="email" autoComplete="email" required value={email} onChange={(event) => { setEmail(event.target.value); setSentEmail(""); }} disabled={!!busy} />
+            </div>
+            {sentEmail && <p role="status" className="text-sm text-success">Sign-in email sent to {sentEmail}. Open its link on this phone. Check spam if needed.</p>}
+            {emailError && <p role="alert" className="text-sm text-destructive">{emailError}</p>}
+            <Button type="submit" variant="outline" className="w-full" disabled={!!busy || !email.trim()}>
+              {busy === "email" ? <Loader2 className="animate-spin" /> : <Mail />} {sentEmail ? "Resend sign-in email" : "Email me a sign-in link"}
+            </Button>
+          </form>
           <div className="mt-6 space-y-3 border-t border-border pt-5">
             <h2 className="text-sm font-semibold">Sign in with phone</h2>
             <PhoneAccess mode="signin" onSignedIn={() => navigate({ to: "/today", replace: true })} />

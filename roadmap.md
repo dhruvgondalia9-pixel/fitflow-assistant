@@ -1,7 +1,9 @@
 # Roadmap
 
+- [x] Add existing-account email-link sign-in for mobile and explain the missing SMS setup
+
 - [x] Add phone sign-in and verified phone linking in Settings without creating another account
-- [ ] Enable SMS delivery and verify the linked phone — blocked: Phone sign-in is disabled in hosted Auth settings; Dhruv must configure SMS delivery and enter the received code
+- [ ] Enable SMS delivery and verify the linked phone — blocked: SMS provider credentials are missing; Dhruv must configure SMS delivery and enter the received code
 
 - [x] Client list with WhatsApp number, EHR ID, stage; import from calendar
 - [x] One-tap onboarding message (WhatsApp tap-to-send)

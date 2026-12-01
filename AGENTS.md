@@ -31,6 +31,8 @@ use the editor.
 
 ## Project rules
 
+- Email-link sign-in uses shouldCreateUser: false and returns to the public /auth page on the same origin. Why: mobile sign-in must reuse the existing account without new users or premature protected-route redirects.
+
 - Phone sign-in uses existing-user-only SMS OTP; link a phone through the authenticated user's updateUser and phone_change verification, never a separate signup or admin-confirmed phone. Why: both sign-in methods must retain the same user ID and coach access.
 
 - Business rules (call types, titles, durations, hours, templates, IST date math) live in `src/lib/coach-rules.ts` as pure functions with tests in `src/lib/coach-rules.test.ts`; UI and server code import from there so rules stay in one place.

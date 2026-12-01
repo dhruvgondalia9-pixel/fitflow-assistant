@@ -32,8 +32,8 @@ export async function verifyPhoneCode(phone: string, token: string, userId?: str
 
 export function phoneAuthError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Could not complete phone verification. Please try again.";
-  if (/phone.*(disabled|not enabled)|unsupported.*phone|sms provider/i.test(message)) {
-    return "SMS sign-in is not enabled yet. Enable Phone in More → Users → Auth settings and configure SMS delivery.";
+  if (/phone.*(disabled|not enabled)|unsupported.*phone|sms provider|missing Twilio/i.test(message)) {
+    return "SMS delivery is not configured. Use Google or email sign-in for now. To enable phone codes, configure the SMS provider in More → Users → Auth settings → Phone.";
   }
   if (/signups not allowed|user.*not found/i.test(message)) return "This phone is not linked yet. Sign in with Google, then link it in Settings → Phone sign-in.";
   return message;
