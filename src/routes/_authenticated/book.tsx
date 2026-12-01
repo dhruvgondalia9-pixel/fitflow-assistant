@@ -46,6 +46,8 @@ export const Route = createFileRoute("/_authenticated/book")({
       { name: "description", content: "Book an assessment, demo or weekly call on Google Calendar." },
       { property: "og:title", content: "Book a call — Elevate Coach Desk" },
       { property: "og:description", content: "Book an assessment, demo or weekly call on Google Calendar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: BookPage,

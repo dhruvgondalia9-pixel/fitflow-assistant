@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add phone sign-in and verified phone linking in Settings without creating another account
+- [ ] Enable SMS delivery and verify the linked phone — blocked: Phone sign-in is disabled in hosted Auth settings; Dhruv must configure SMS delivery and enter the received code
+
 - [x] Client list with WhatsApp number, EHR ID, stage; import from calendar
 - [x] One-tap onboarding message (WhatsApp tap-to-send)
 - [x] Quick booking (assessment 45m, demo 15m, weekly 15m repeating) with open-slot finder

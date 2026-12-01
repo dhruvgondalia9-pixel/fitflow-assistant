@@ -6,6 +6,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import coachImg from "@/assets/coach-desk.jpg";
+import { PhoneAccess } from "@/components/app/PhoneAccess";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -93,6 +94,11 @@ function AuthPage() {
               <LovableMark />
               Continue with Lovable
             </Button>
+          </div>
+          <div className="mt-6 space-y-3 border-t border-border pt-5">
+            <h2 className="text-sm font-semibold">Sign in with phone</h2>
+            <PhoneAccess mode="signin" onSignedIn={() => navigate({ to: "/today", replace: true })} />
+            <p className="text-xs text-muted-foreground">First link your phone in Settings while signed in with your existing account.</p>
           </div>
         </div>
       </div>

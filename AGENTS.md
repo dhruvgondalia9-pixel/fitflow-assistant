@@ -31,6 +31,8 @@ use the editor.
 
 ## Project rules
 
+- Phone sign-in uses existing-user-only SMS OTP; link a phone through the authenticated user's updateUser and phone_change verification, never a separate signup or admin-confirmed phone. Why: both sign-in methods must retain the same user ID and coach access.
+
 - Business rules (call types, titles, durations, hours, templates, IST date math) live in `src/lib/coach-rules.ts` as pure functions with tests in `src/lib/coach-rules.test.ts`; UI and server code import from there so rules stay in one place.
 - Google Calendar is the source of truth for calls: the app does not store sessions, it reads events and parses titles / `extendedProperties.private` (`app=elevate-desk`, `clientId`, `callType`). Why: Dhruv also books directly in Calendar.
 - All calendar and AI work runs in `createServerFn` handlers behind `requireSupabaseAuth` + `requireCoach` (role `coach` in `user_roles`, auto-granted by email trigger). Why: the calendar connector is the coach's own account.

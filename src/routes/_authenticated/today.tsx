@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_authenticated/today")({
       { name: "description", content: "Today's client calls, day view, reminders and calls that need a new slot." },
       { property: "og:title", content: "Today — Elevate Coach Desk" },
       { property: "og:description", content: "Today's client calls, day view, reminders and calls that need a new slot." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: TodayPage,

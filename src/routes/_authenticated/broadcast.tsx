@@ -33,6 +33,8 @@ export const Route = createFileRoute("/_authenticated/broadcast")({
       { name: "description", content: "Send the same WhatsApp message to several clients, each with their own name." },
       { property: "og:title", content: "Message many clients — Elevate Coach Desk" },
       { property: "og:description", content: "Send the same WhatsApp message to several clients, each with their own name." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: BroadcastPage,

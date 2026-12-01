@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_TEMPLATES, TEMPLATE_FIELDS, TEMPLATE_KEYS, type TemplateKey } from "@/lib/coach-rules";
 import { templatesToSave } from "@/lib/settings-shape";
 import { accessQuery, settingsQuery } from "@/lib/queries";
+import { PhoneAccess } from "@/components/app/PhoneAccess";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { name: "description", content: "Your name, Zoom link, call hours and message texts." },
       { property: "og:title", content: "Settings — Elevate Coach Desk" },
       { property: "og:description", content: "Your name, Zoom link, call hours and message texts." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,
@@ -94,6 +97,11 @@ function SettingsPage() {
 
       <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_1.4fr]">
         <div className="space-y-6">
+          <section className="space-y-4 border-b border-border pb-6">
+            <h2 className="flex items-center gap-2 text-lg font-bold"><Smartphone className="size-5" /> Phone sign-in</h2>
+            <p className="text-sm text-muted-foreground">Link your phone to your existing email account to keep the same clients, calendar access and settings.</p>
+            <PhoneAccess mode="link" />
+          </section>
           <section className="surface-card space-y-4 p-6">
             <h2 className="text-lg font-bold">You</h2>
             <div className="space-y-1.5">

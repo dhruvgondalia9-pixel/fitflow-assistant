@@ -44,6 +44,8 @@ export const Route = createFileRoute("/_authenticated/clients")({
       { name: "description", content: "Your client list with WhatsApp numbers, EHR IDs and stages." },
       { property: "og:title", content: "Clients — Elevate Coach Desk" },
       { property: "og:description", content: "Your client list with WhatsApp numbers, EHR IDs and stages." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ClientsPage,

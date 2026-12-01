@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_authenticated/schedule")({
       { name: "description", content: "Your client calls and other calendar events for the next 7 days." },
       { property: "og:title", content: "Schedule — Elevate Coach Desk" },
       { property: "og:description", content: "Your client calls and other calendar events for the next 7 days." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SchedulePage,

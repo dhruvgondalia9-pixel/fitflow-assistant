@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authenticated/assistant")({
       { name: "description", content: "Paste a client's WhatsApp message and see the time they want and your availability." },
       { property: "og:title", content: "Read a message — Elevate Coach Desk" },
       { property: "og:description", content: "See the time a client wants and whether you're free." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AssistantPage,

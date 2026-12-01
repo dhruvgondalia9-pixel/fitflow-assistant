@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/reschedule")({
       { name: "description", content: "Calls marked banana yellow (not done) that still need a new slot." },
       { property: "og:title", content: "To reschedule — Elevate Coach Desk" },
       { property: "og:description", content: "Calls marked banana yellow (not done) that still need a new slot." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ReschedulePage,
