@@ -78,7 +78,7 @@ export function useCallActions() {
       if (status === "missed") {
         toast(`${call.clientName}'s call marked not done`, {
           description: "It's banana yellow in your Google Calendar too.",
-          action: { label: "Send “didn't join”", onClick: () => sendNow({ ...call, status: "missed" }, "noshow") },
+          action: { label: "Send “didn't join”", onClick: () => edit({ ...call, status: "missed" }, "noshow") },
           duration: 8000,
         });
       } else {

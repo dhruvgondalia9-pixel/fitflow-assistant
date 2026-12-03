@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CALL_TYPES,
   DEFAULT_TEMPLATES,
+  TEMPLATE_KEYS,
   buildTitle,
   MISSED_COLOR_ID,
   callStatus,
@@ -17,6 +18,8 @@ import {
   parseTitle,
   toIstIso,
 } from "./coach-rules";
+import { buildMessage } from "./messages";
+import { mapSettings } from "./settings-shape";
 
 describe("calendar titles", () => {
   it("builds the onboarding title in the agreed format", () => {
@@ -184,10 +187,18 @@ describe("day summary", () => {
 });
 
 describe("Zoom link in messages", () => {
-  it("is always included in every message about a main call (OB / demo / weekly)", () => {
-    for (const k of ["reminder", "reminder10", "reminder5", "started", "noshow", "confirm", "reschedule"]) {
-      expect(includesLink(k, false)).toBe(true);
-    }
+  it.each(TEMPLATE_KEYS)("only includes the Zoom link in %s when checked", (kind) => {
+    const link = "https://zoom.us/j/1";
+    const settings = mapSettings(null);
+    expect(includesLink(kind, false)).toBe(false);
+    expect(includesLink(kind, true)).toBe(true);
+    expect(buildMessage(kind, settings, { clientName: "Riya", type: "ob", link })).not.toContain(link);
+    expect(buildMessage(kind, settings, { clientName: "Riya", type: "demo", link, addLink: false })).not.toContain(link);
+    expect(buildMessage(kind, settings, { clientName: "Riya", type: "weekly", link, addLink: true })).toContain(link);
+  });
+  it("removes directly pasted Zoom links from messages when unchecked", () => {
+    expect(toggleLinkInText("See you! https://zoom.us/j/123?pwd=abc", "", false)).toBe("See you!");
+    expect(toggleLinkInText("Hello\nJoin here: https://zoom.us/j/123\nSee you soon", "https://zoom.us/j/123", false)).toBe("Hello\nSee you soon");
   });
   it("is left out of non-call messages unless 'Add Zoom link' is ticked", () => {
     for (const k of ["workout", "onboarding"]) {

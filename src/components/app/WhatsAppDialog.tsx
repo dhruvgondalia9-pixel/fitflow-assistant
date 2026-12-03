@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Send } from "lucide-react";
 import { toast } from "sonner";
-import { LINK_ALWAYS, normalizePhone, toggleLinkInText, type TemplateKey } from "@/lib/coach-rules";
+import { normalizePhone, toggleLinkInText } from "@/lib/coach-rules";
 import { Checkbox } from "@/components/ui/checkbox";
 import { logMessage, openWhatsApp } from "@/lib/whatsapp-send";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export type WhatsAppDraft = {
   clientName: string;
   phone: string | null;
   eventId?: string | null;
-  /** Zoom link that can be added with the tick-box (main call messages always include it). */
+  /** Zoom link available only when the checkbox is selected. */
   link?: string | null;
 };
 
@@ -36,13 +36,12 @@ export function WhatsAppDialog({
   const [text, setText] = useState("");
   const [phone, setPhone] = useState("");
   const [withLink, setWithLink] = useState(false);
-  const optionalLink = !!draft?.link && !LINK_ALWAYS.includes(draft.kind as TemplateKey);
 
   useEffect(() => {
     if (draft) {
-      setText(draft.text);
+      setText(toggleLinkInText(draft.text, draft.link ?? "", false));
       setPhone(draft.phone ?? "");
-      setWithLink(!!draft.link && draft.text.includes(draft.link));
+      setWithLink(false);
     }
   }, [draft]);
 
@@ -53,12 +52,13 @@ export function WhatsAppDialog({
       toast.error("Add the client's WhatsApp number first");
       return;
     }
-    openWhatsApp(digits, text);
+    const outgoing = toggleLinkInText(text, draft.link ?? "", withLink);
+    openWhatsApp(digits, outgoing);
     await logMessage({
       clientId: draft.clientId,
       eventId: draft.eventId,
       kind: draft.kind,
-      body: text,
+      body: outgoing,
       phoneUsed: digits,
       previousPhone: draft.phone,
     });
@@ -86,25 +86,27 @@ export function WhatsAppDialog({
             <Label htmlFor="wa-text">Message</Label>
             <Textarea id="wa-text" value={text} onChange={(e) => setText(e.target.value)} rows={10} className="font-sans text-sm" />
           </div>
-          {optionalLink && (
+          <>
             <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
               <Checkbox
                 checked={withLink}
+                disabled={!draft?.link}
                 onCheckedChange={(v) => {
                   const on = v === true;
                   setWithLink(on);
-                  setText(toggleLinkInText(text, draft!.link!, on));
+                  setText(toggleLinkInText(text, draft?.link ?? "", on));
                 }}
               />
               Add Zoom link
             </label>
-          )}
+            {!draft?.link && <p className="text-xs text-muted-foreground">No Zoom link available for this message.</p>}
+          </>
         </div>
         <DialogFooter className="gap-2 sm:gap-2">
           <Button
             variant="outline"
             onClick={() => {
-              navigator.clipboard.writeText(text);
+              navigator.clipboard.writeText(toggleLinkInText(text, draft?.link ?? "", withLink));
               toast.success("Message copied");
             }}
           >

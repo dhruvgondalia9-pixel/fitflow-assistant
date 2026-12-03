@@ -19,6 +19,7 @@ import {
   normalizePhone,
   stageLabel,
   templateWithLink,
+  toggleLinkInText,
   type TemplateKey,
 } from "@/lib/coach-rules";
 import { buildMessage } from "@/lib/messages";
@@ -69,11 +70,11 @@ function BroadcastPage() {
     if (!settings) return "";
     const link = addLink ? settings.defaultZoomLink : null;
     if (template === "custom") {
-      return fillTemplate(templateWithLink(custom, !!link), {
+      return toggleLinkInText(fillTemplate(templateWithLink(custom, !!link), {
         first_name: firstName(c.full_name),
         coach_first_name: settings.coachFirstName,
         link: link ?? "",
-      });
+      }), settings.defaultZoomLink ?? "", addLink);
     }
     return buildMessage(template, settings, { clientName: c.full_name, link, addLink });
   }
@@ -95,6 +96,7 @@ function BroadcastPage() {
     setQueue(chosen);
     setIndex(0);
     setDone(new Set());
+    setAddLink(false);
   }
 
   async function sendCurrent() {
@@ -102,6 +104,7 @@ function BroadcastPage() {
     const c = queue[index];
     if (!c) return;
     const text = textFor(c);
+    setAddLink(false);
     openWhatsApp(normalizePhone(c.phone), text);
     setDone(new Set(done).add(c.id));
     setIndex(index + 1);
@@ -137,11 +140,14 @@ function BroadcastPage() {
               </span>
             </div>
             <p className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-3 text-sm">{textFor(current)}</p>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Checkbox checked={addLink} disabled={!settings?.defaultZoomLink} onCheckedChange={(v) => setAddLink(v === true)} /> Add Zoom link
+            </label>
             <div className="flex flex-wrap gap-2">
               <Button variant="whatsapp" size="lg" className="flex-1" onClick={sendCurrent}>
                 <MessageCircle /> Open WhatsApp for {firstName(current.full_name)}
               </Button>
-              <Button variant="outline" size="lg" onClick={() => setIndex(index + 1)}>
+              <Button variant="outline" size="lg" onClick={() => { setIndex(index + 1); setAddLink(false); }}>
                 <SkipForward /> Skip
               </Button>
             </div>
@@ -253,9 +259,9 @@ function BroadcastPage() {
               </p>
             </div>
           )}
-          {settings?.defaultZoomLink && (
+          {(
             <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-              <Checkbox checked={addLink} onCheckedChange={(v) => setAddLink(v === true)} /> Add Zoom link
+              <Checkbox checked={addLink} disabled={!settings?.defaultZoomLink} onCheckedChange={(v) => setAddLink(v === true)} /> Add Zoom link
             </label>
           )}
           <div>

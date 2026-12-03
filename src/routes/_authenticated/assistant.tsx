@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { analyzeClientMessage } from "@/lib/assistant.functions";
 import { formatDateKey, formatDateShort, formatTime12, istDateKey, istTimeKey, toIstIso } from "@/lib/coach-rules";
-import { clientsQuery } from "@/lib/queries";
+import { clientsQuery, settingsQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/assistant")({
   head: () => ({
@@ -42,6 +42,7 @@ const STATUS = {
 function AssistantPage() {
   const analyze = useServerFn(analyzeClientMessage);
   const { data: clients = [] } = useQuery(clientsQuery);
+  const { data: settings } = useQuery(settingsQuery);
   const [clientId, setClientId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -173,6 +174,7 @@ function AssistantPage() {
                       clientId: client?.id ?? null,
                       clientName: client?.full_name ?? "client",
                       phone: client?.phone ?? null,
+                      link: settings?.defaultZoomLink ?? null,
                     })
                   }
                 >

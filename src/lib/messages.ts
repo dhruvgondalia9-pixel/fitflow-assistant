@@ -6,6 +6,7 @@ import {
   formatTime12,
   includesLink,
   templateWithLink,
+  toggleLinkInText,
   type CallType,
   type TemplateKey,
 } from "./coach-rules";
@@ -17,7 +18,7 @@ export function buildMessage(
   opts: { clientName: string; type?: CallType; start?: string; link?: string | null; addLink?: boolean },
 ) {
   const include = includesLink(kind, opts.addLink ?? false) && !!opts.link;
-  return fillTemplate(templateWithLink(settings.templates[kind], include), {
+  const text = fillTemplate(templateWithLink(settings.templates[kind], include), {
     first_name: firstName(opts.clientName),
     coach_first_name: settings.coachFirstName,
     call_name: opts.type ? CALL_TYPES[opts.type].friendly : "call",
@@ -25,4 +26,5 @@ export function buildMessage(
     time: opts.start ? formatTime12(opts.start) : "",
     link: include ? (opts.link ?? "") : "",
   });
+  return toggleLinkInText(text, opts.link ?? "", include);
 }

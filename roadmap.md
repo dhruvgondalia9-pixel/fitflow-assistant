@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Import the uploaded 63 active-client names, EHR IDs and WhatsApp numbers, matching existing clients by EHR ID; retain other clients
+- [x] Make Zoom links optional and unchecked for every message, including call and bulk messages
+
 - [x] Add existing-account email-link sign-in for mobile and explain the missing SMS setup
 
 - [x] Add phone sign-in and verified phone linking in Settings without creating another account
@@ -18,6 +21,6 @@
 - [x] Google-Calendar-style day view incl. other calendar events
 - [x] Installable on phone (Add to Home screen)
 - [x] Yellow calls on their own "To reschedule" page; Today shows only a short link
-- [x] Zoom link always in the main call messages (morning reminder, booking details, new time); other messages get an "Add link" tick-box (off by default)
+- [x] Every outgoing message has an optional "Add Zoom link" checkbox, off by default
 - [ ] Automatic WhatsApp sending + 9 AM auto reminders — blocked: needs the WhatsApp Business connection (Meta) set up by Dhruv
 - [ ] Read incoming WhatsApp messages automatically (inbox) — blocked on the same connection

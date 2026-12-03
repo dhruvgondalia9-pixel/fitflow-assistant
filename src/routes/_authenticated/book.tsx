@@ -129,6 +129,7 @@ function BookPage() {
                         clientName: client.full_name,
                         phone: client.phone,
                         eventId: booked.eventId,
+                        link: booked.link ?? settings.defaultZoomLink,
                       })
                     }
                   >

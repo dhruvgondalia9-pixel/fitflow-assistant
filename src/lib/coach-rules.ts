@@ -140,29 +140,28 @@ export const CALL_TEMPLATES: TemplateKey[] = ["reminder", "reminder10", "reminde
 /** Messages that are about the client in general. */
 export const CLIENT_TEMPLATES: TemplateKey[] = ["onboarding", "workout", "noshow"];
 
-/** Every message about one of the 3 main calls (OB / demo / weekly) always carries the Zoom link. */
-export const LINK_ALWAYS: TemplateKey[] = CALL_TEMPLATES;
-
-/** Other messages only get the link when Dhruv ticks "Add Zoom link". */
-export function includesLink(kind: string, addLinkTicked: boolean) {
-  return LINK_ALWAYS.includes(kind as TemplateKey) || addLinkTicked;
+/** Every message only gets the Zoom link when Dhruv explicitly checks the box. */
+export function includesLink(_kind: string, addLinkTicked: boolean) {
+  return addLinkTicked;
 }
 
 /** Template ready to fill: drops {link} when not wanted, appends it when wanted but missing. */
 export function templateWithLink(template: string, include: boolean) {
-  if (!include) return template;
+  if (!include) return toggleLinkInText(template, "{link}", false);
   return template.includes("{link}") ? template : `${template.trimEnd()}\n\n{link}`;
 }
 
 /** Add or remove a link in text Dhruv may already have edited. */
 export function toggleLinkInText(text: string, link: string, include: boolean) {
   const without = text
+    .replace(/https?:\/\/[^\s<>]*zoom\.us\/[^\s<>]*/gi, "")
     .split("\n")
-    .filter((line) => !line.includes(link))
+    .map((line) => link ? line.split(link).join("").trimEnd() : line.trimEnd())
+    .filter((line) => !/^\s*(?:Join here:|Zoom(?: meeting)? link:|Meeting link:)\s*$/i.test(line))
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trimEnd();
-  return include ? `${without}\n\n${link}` : without;
+  return include && link ? `${without}\n\n${link}` : without;
 }
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
@@ -183,7 +182,7 @@ Looking forward to helping you get started on your transformation! 🚀`,
   reminder10: `Hi {first_name}! ⏰ Just a quick reminder — our {call_name} starts in 10 minutes. See you there! 💪
 
 {link}`,
-  reminder5: `Hi {first_name}, we're starting in 5 minutes 🙌 Please join from the link below.
+  reminder5: `Hi {first_name}, we're starting in 5 minutes 🙌 See you shortly!
 
 {link}`,
   started: `Hi {first_name}! 👋 I've started the call and I'm waiting for you — you can join now, we're good to go! 🚀
