@@ -45,20 +45,27 @@ function AuthPage() {
   const [emailError, setEmailError] = useState("");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/today", replace: true });
+    let active = true;
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    const callbackError = hash.get("error_description") ?? url.searchParams.get("error_description");
+    if (callbackError) {
+      setEmailError("This sign-in link has expired or could not be opened. Request a new link below.");
+      url.hash = "";
+      ["error", "error_code", "error_description"].forEach((key) => url.searchParams.delete(key));
+      window.history.replaceState(null, "", url);
+    }
+    supabase.auth.getUser().then(({ data }) => {
+      if (active && data.user) void navigate({ to: "/today", replace: true });
     });
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) navigate({ to: "/today", replace: true });
-    });
-    return () => data.subscription.unsubscribe();
+    return () => { active = false; };
   }, [navigate]);
 
   async function signIn(provider: "google" | "lovable") {
     setBusy(provider);
     try {
       const result = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: window.location.origin,
+      redirect_uri: `${window.location.origin}/auth`,
       ...(provider === "google" ? { extraParams: { prompt: "select_account" } } : {}),
     });
     if (result.error) {
@@ -67,7 +74,8 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-      navigate({ to: "/today", replace: true });
+      const { data } = await supabase.auth.getUser();
+      if (data.user) void navigate({ to: "/today", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open sign-in. Try the email option below.");
     } finally { setBusy(null); }
@@ -128,7 +136,11 @@ function AuthPage() {
           </form>
           <div className="mt-6 space-y-3 border-t border-border pt-5">
             <h2 className="text-sm font-semibold">Sign in with phone</h2>
-            <PhoneAccess mode="signin" onSignedIn={() => navigate({ to: "/today", replace: true })} />
+            <PhoneAccess mode="signin" onSignedIn={() => navigate({ to: "/today", replace: true })} onEmailFallback={() => {
+              const input = document.getElementById("signin-email");
+              input?.scrollIntoView({ block: "center", behavior: "smooth" });
+              input?.focus();
+            }} />
             <p className="text-xs text-muted-foreground">First link your phone in Settings while signed in with your existing account.</p>
           </div>
         </div>

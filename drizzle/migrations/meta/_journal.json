@@ -15,6 +15,13 @@
       "when": 1795069957833,
       "tag": "0001_message_templates_and_call_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796365995105,
+      "tag": "0002_client_unresponsive_flag",
+      "breakpoints": true
     }
   ]
 }

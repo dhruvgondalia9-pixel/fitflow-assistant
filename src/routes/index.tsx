@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { ArrowRight, BellRing, CalendarCheck2, MessageSquareText } from "lucide-react";
+import { ArrowRight, BellRing, CalendarCheck2, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -27,8 +27,8 @@ export const Route = createFileRoute("/")({
 function Index() {
   const navigate = useNavigate();
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/today", replace: true });
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) navigate({ to: "/today", replace: true });
     });
   }, [navigate]);
 
@@ -62,7 +62,7 @@ function Index() {
         </div>
         <div className="mt-16 grid gap-4 md:grid-cols-3">
           {[
-            { icon: MessageSquareText, t: "Reads client replies", d: "Paste a message, see the time they want and if you're free." },
+            { icon: MessageCircle, t: "Keeps you in touch", d: "Personal check-ins and follow-ups for your clients." },
             { icon: CalendarCheck2, t: "Books in one go", d: "Right title, length and weekly repeat, every time." },
             { icon: BellRing, t: "Reminds every morning", d: "Each client gets their time and Zoom link." },
           ].map((f) => (

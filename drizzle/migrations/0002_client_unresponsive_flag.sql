@@ -1,0 +1,1 @@
+ALTER TABLE public.clients ADD COLUMN is_unresponsive boolean NOT NULL DEFAULT false; COMMENT ON COLUMN public.clients.is_unresponsive IS 'Coach-managed UNR membership, independent of coaching stage.';

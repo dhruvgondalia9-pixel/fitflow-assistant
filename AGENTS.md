@@ -32,12 +32,15 @@ use the editor.
 ## Project rules
 
 - Email-link sign-in uses shouldCreateUser: false and returns to the public /auth page on the same origin. Why: mobile sign-in must reuse the existing account without new users or premature protected-route redirects.
+- OAuth returns to public /auth; one root auth listener defers router and network work until the auth lock releases, and redirects only after getUser validates the account. Why: synchronous callbacks can deadlock mobile sign-in.
+- UNR membership is a separate client flag, not a coaching stage. Why: follow-up tracking must not overwrite booking progress.
+- Zoom audio actions use documented Zoom Phone URI schemes on supported devices and copy the number on Android. Why: Zoom Phone does not support direct URI dialing on Android.
 
 - Phone sign-in uses existing-user-only SMS OTP; link a phone through the authenticated user's updateUser and phone_change verification, never a separate signup or admin-confirmed phone. Why: both sign-in methods must retain the same user ID and coach access.
 
 - Business rules (call types, titles, durations, hours, templates, IST date math) live in `src/lib/coach-rules.ts` as pure functions with tests in `src/lib/coach-rules.test.ts`; UI and server code import from there so rules stay in one place.
 - Google Calendar is the source of truth for calls: the app does not store sessions, it reads events and parses titles / `extendedProperties.private` (`app=elevate-desk`, `clientId`, `callType`). Why: Dhruv also books directly in Calendar.
-- All calendar and AI work runs in `createServerFn` handlers behind `requireSupabaseAuth` + `requireCoach` (role `coach` in `user_roles`, auto-granted by email trigger). Why: the calendar connector is the coach's own account.
+- All calendar work runs in `createServerFn` handlers behind `requireSupabaseAuth` + `requireCoach` (role `coach` in `user_roles`, auto-granted by email trigger). Why: the calendar connector is the coach's own account.
 - WhatsApp sending currently uses `wa.me` tap-to-send links (`src/lib/whatsapp-send.ts`) and logs to `message_log`; the WhatsApp Business connector replaces this once connected. Why: no official API connection yet.
 - Call "not done" status lives in Google Calendar as event `colorId` (`MISSED_COLOR_ID`), with `extendedProperties.private.prevColorId`/`callStatus`; `call_activity` only keeps history (missed/done/rescheduled) for the day summary. Why: Dhruv marks calls by colour directly in Calendar, so the colour is the source of truth.
 - Message texts are saved as overrides in `coach_settings.message_templates` (only values that differ from defaults); the old per-template columns are legacy fallbacks. Why: improved defaults still reach the coach.

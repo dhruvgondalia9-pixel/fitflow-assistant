@@ -1,5 +1,11 @@
 # Roadmap
 
+- [ ] Fix existing-email mobile sign-in and verify account access
+- [ ] Remove Read a message from the application
+- [ ] Show current and next call at the top of Today
+- [ ] Add Zoom Phone audio dialing with the client's number
+- [ ] Add a UNR client section with daily tap-to-send reminders
+
 - [x] Import the uploaded 63 active-client names, EHR IDs and WhatsApp numbers, matching existing clients by EHR ID; retain other clients
 - [x] Make Zoom links optional and unchecked for every message, including call and bulk messages
 

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function PhoneAccess({ mode, onSignedIn }: { mode: "link" | "signin"; onSignedIn?: () => void }) {
+export function PhoneAccess({ mode, onSignedIn, onEmailFallback }: { mode: "link" | "signin"; onSignedIn?: () => void; onEmailFallback?: () => void }) {
   const [phone, setPhone] = useState(mode === "link" ? "9265883480" : "");
   const [pending, setPending] = useState<{ phone: string; userId?: string } | null>(null);
   const [code, setCode] = useState("");
@@ -62,6 +62,7 @@ export function PhoneAccess({ mode, onSignedIn }: { mode: "link" | "signin"; onS
         <Input id={`code-${mode}`} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} disabled={busy} required />
       </div>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && onEmailFallback && <Button type="button" variant="soft" className="w-full" onClick={onEmailFallback}>Use my account email instead</Button>}
       <Button type="submit" variant="outline" className="w-full" disabled={busy || (pending ? !code.trim() : !phone.trim())}>
         {busy ? <Loader2 className="animate-spin" /> : <Smartphone />}
         {pending ? (mode === "link" ? "Verify and link phone" : "Verify and sign in") : (mode === "link" ? "Send linking code" : "Send sign-in code")}

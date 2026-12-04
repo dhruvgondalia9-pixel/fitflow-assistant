@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { CallActionsApi } from "./CallActions";
 import { CallTypeBadge } from "./CallTypeBadge";
+import { ZoomAudioButton } from "./ZoomAudioButton";
 
 const MENU_MESSAGES: TemplateKey[] = [...CALL_TEMPLATES, "workout"];
 
@@ -85,6 +86,7 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <ZoomAudioButton phone={call.clientPhone} name={call.clientName} />
         {call.link && status !== "missed" && (
           <Button asChild variant="ghost" size="icon" aria-label="Open Zoom">
             <a href={call.link} target="_blank" rel="noreferrer">

@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { deferAuthTransition } from "@/lib/auth-transitions";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -138,12 +139,22 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    const pending = new Set<ReturnType<typeof setTimeout>>();
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      const timer = deferAuthTransition(event, () => {
+        if (timer) pending.delete(timer);
+        void router.invalidate();
+        if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+        const path = router.state.location.pathname;
+        if (event === "SIGNED_IN" && (path === "/auth" || path === "/")) {
+          void supabase.auth.getUser().then(({ data: auth }) => {
+            if (auth.user) void router.navigate({ to: "/today", replace: true });
+          });
+        }
+      });
+      if (timer) pending.add(timer);
     });
-    return () => data.subscription.unsubscribe();
+    return () => { data.subscription.unsubscribe(); pending.forEach(clearTimeout); };
   }, [router, queryClient]);
 
   return (

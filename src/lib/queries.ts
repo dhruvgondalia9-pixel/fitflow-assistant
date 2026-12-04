@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { mapSettings } from "./settings-shape";
 import type { Tables } from "@/integrations/supabase/types";
+import { addDaysKey, toIstIso, UNR_TEMPLATES } from "./coach-rules";
 
 export type Client = Tables<"clients">;
 
@@ -38,6 +39,19 @@ export const clientsQuery = queryOptions({
     return data as Client[];
   },
 });
+
+export function unrLogQuery(dateKey: string) {
+  return queryOptions({
+    queryKey: ["unr-log", dateKey],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("message_log").select("client_id, kind, created_at")
+        .in("kind", UNR_TEMPLATES).gte("created_at", toIstIso(dateKey, "00:00"))
+        .lt("created_at", toIstIso(addDaysKey(dateKey, 1), "00:00"));
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+  });
+}
 
 /** "Not done" / moved history for calls that were planned on a given IST day. */
 export function activityQuery(dateKey: string) {

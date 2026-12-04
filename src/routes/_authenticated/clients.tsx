@@ -123,6 +123,13 @@ function ClientsPage() {
     }
   }
 
+  async function toggleUnr(client: Client) {
+    const { error } = await supabase.from("clients").update({ is_unresponsive: !client.is_unresponsive }).eq("id", client.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(client.is_unresponsive ? "Client removed from UNR" : "Client added to UNR");
+    void queryClient.invalidateQueries({ queryKey: ["clients"] });
+  }
+
   function message(c: Client, kind: TemplateKey | "custom") {
     if (!settings) return;
     setDraft({
@@ -195,6 +202,7 @@ function ClientsPage() {
                   <Badge variant={STAGE_VARIANT[c.stage] ?? "muted"} className="rounded-full">
                     {stageLabel(c.stage)}
                   </Badge>
+                  {c.is_unresponsive && <Badge variant="warning">UNR</Badge>}
                 </div>
                 <p className="tabular mt-0.5 text-xs text-muted-foreground">
                   EHR {c.ehr_id ?? "—"} · {c.phone ? `+${c.phone}` : <span className="text-warning-foreground">no number</span>}
@@ -221,6 +229,8 @@ function ClientsPage() {
                     ))}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => message(c, "custom")}>Write my own…</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => void toggleUnr(c)}>{c.is_unresponsive ? "Mark responsive · remove from UNR" : "Add to UNR follow-ups"}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
                 <Button asChild size="sm" variant="soft">

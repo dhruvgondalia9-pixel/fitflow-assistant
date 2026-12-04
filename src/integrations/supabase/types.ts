@@ -27,6 +27,7 @@ export type Database = {
           id: string
           new_start: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           call_start: string
@@ -68,18 +69,21 @@ export type Database = {
           ehr_id: string | null
           full_name: string
           id: string
+          is_unresponsive: boolean
           notes: string | null
           onboarding_sent_at: string | null
           phone: string | null
           stage: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           coach_id?: string
           created_at?: string
           ehr_id?: string | null
           full_name: string
           id?: string
+          is_unresponsive?: boolean
           notes?: string | null
           onboarding_sent_at?: string | null
           phone?: string | null
@@ -92,6 +96,7 @@ export type Database = {
           ehr_id?: string | null
           full_name?: string
           id?: string
+          is_unresponsive?: boolean
           notes?: string | null
           onboarding_sent_at?: string | null
           phone?: string | null
@@ -107,7 +112,7 @@ export type Database = {
           confirm_template: string | null
           created_at: string
           default_zoom_link: string | null
-          message_templates: Json
+          message_templates: NonNullable<Json>
           onboarding_template: string | null
           reminder_template: string | null
           reschedule_template: string | null
@@ -117,13 +122,14 @@ export type Database = {
           work_end_hour: number
           work_start_hour: number
         }
+        ComputedFields: never
         Insert: {
           coach_first_name?: string
           coach_name?: string
           confirm_template?: string | null
           created_at?: string
           default_zoom_link?: string | null
-          message_templates?: Json
+          message_templates?: NonNullable<Json>
           onboarding_template?: string | null
           reminder_template?: string | null
           reschedule_template?: string | null
@@ -139,7 +145,7 @@ export type Database = {
           confirm_template?: string | null
           created_at?: string
           default_zoom_link?: string | null
-          message_templates?: Json
+          message_templates?: NonNullable<Json>
           onboarding_template?: string | null
           reminder_template?: string | null
           reschedule_template?: string | null
@@ -162,6 +168,7 @@ export type Database = {
           id: string
           kind: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           channel?: string
@@ -198,6 +205,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

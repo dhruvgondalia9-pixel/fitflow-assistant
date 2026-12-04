@@ -108,7 +108,11 @@ export type TemplateKey =
   | "noshow"
   | "workout"
   | "confirm"
-  | "reschedule";
+  | "reschedule"
+  | "unr_checkin"
+  | "unr_consultation"
+  | "unr_restart"
+  | "unr_support";
 
 export const TEMPLATE_KEYS: TemplateKey[] = [
   "onboarding",
@@ -120,6 +124,10 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "workout",
   "confirm",
   "reschedule",
+  "unr_checkin",
+  "unr_consultation",
+  "unr_restart",
+  "unr_support",
 ];
 
 /** Short button labels for each message. */
@@ -133,7 +141,12 @@ export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
   workout: "Workout shared",
   confirm: "Booking details",
   reschedule: "New time",
+  unr_checkin: "Gentle check-in",
+  unr_consultation: "Consultation follow-up",
+  unr_restart: "Fresh start",
+  unr_support: "Workout support",
 };
+export const UNR_TEMPLATES: TemplateKey[] = ["unr_checkin", "unr_consultation", "unr_restart", "unr_support"];
 
 /** Messages that are about one specific call (need a calendar event). */
 export const CALL_TEMPLATES: TemplateKey[] = ["reminder", "reminder10", "reminder5", "started", "noshow", "confirm", "reschedule"];
@@ -210,6 +223,30 @@ See you there! 💪`,
 Join here: {link}
 
 See you then! 💪`,
+  unr_checkin: `Hi {first_name},
+
+I hope you're doing well.
+
+I noticed we haven't connected in a while and wanted to check in.
+
+If you've been busy or faced any challenges with your workouts, don't worry. We can always make adjustments and get you back on track.
+
+Reply whenever you're available, and we'll plan the next steps together.`,
+  unr_consultation: `Hi {first_name}, just following up on my previous message regarding scheduling our first fitness consultation call.
+
+Please let me know a convenient time today, and I'll be happy to arrange the call accordingly.
+
+Looking forward to connecting with you.`,
+  unr_restart: `Hi {first_name}! 👋
+
+Just checking in — a busy week doesn't have to stop your progress. We can start again with a small, manageable step.
+
+Let me know how you're doing and when you'd like to connect. I'm here to help you get back on track. 💪`,
+  unr_support: `Hi {first_name},
+
+How have your workouts been going? If anything feels difficult or your routine has changed, we can adjust your plan together.
+
+Send me a quick update whenever you can, even if it's just to say you've been busy. Your progress matters, and I'm here to support you.`,
 };
 
 export const TEMPLATE_FIELDS = [
@@ -384,6 +421,24 @@ export function callStatus(
   if (call.marked === "done" || new Date(call.end).getTime() <= t) return "done";
   if (new Date(call.start).getTime() <= t) return "live";
   return "upcoming";
+}
+
+/** Time-based focus, independent of calendar ordering or a stale status label. */
+export function priorityCalls<T extends { start: string; end: string; status: CallStatus }>(calls: T[], now: Date = new Date()) {
+  const remaining = calls.filter((call) => call.status !== "missed" && call.status !== "done" && new Date(call.end).getTime() > now.getTime())
+    .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+  const current = remaining.find((call) => new Date(call.start).getTime() <= now.getTime()) ?? null;
+  const future = remaining.filter((call) => new Date(call.start).getTime() > now.getTime());
+  return { current, next: future[0] ?? null, following: future[1] ?? null };
+}
+
+export function zoomPhoneLink(phone: string | null | undefined) {
+  const digits = normalizePhone(phone);
+  return /^[1-9]\d{10,14}$/.test(digits) ? `zoomphonecall://+${digits}` : null;
+}
+
+export function unrOpenedToday(log: { kind: string; created_at: string }, now: Date = new Date()) {
+  return UNR_TEMPLATES.includes(log.kind as TemplateKey) && istDateKey(log.created_at) === istDateKey(now);
 }
 
 /** The one-tap message(s) that make sense for a call right now. */

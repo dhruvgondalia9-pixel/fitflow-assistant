@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BellRing, CalendarPlus, CircleSlash, Loader2, MessageSquareText, RefreshCw } from "lucide-react";
+import { BellRing, CalendarPlus, CircleSlash, Loader2, RefreshCw } from "lucide-react";
 import { CallRow } from "@/components/app/CallRow";
 import { DaySummary } from "@/components/app/DaySummary";
 import { DayTimeline } from "@/components/app/DayTimeline";
@@ -9,7 +10,7 @@ import { useCallActions } from "@/components/app/CallActions";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import type { CallDTO } from "@/lib/calendar.functions";
-import { DEFAULT_HOURS, addDaysKey, formatDateKey, formatTime12, istDateKey, summarizeDay } from "@/lib/coach-rules";
+import { DEFAULT_HOURS, addDaysKey, callStatus, formatDateKey, formatTime12, istDateKey, priorityCalls, summarizeDay } from "@/lib/coach-rules";
 import { activityQuery, settingsQuery } from "@/lib/queries";
 import { useCalls, useMissedCalls } from "@/lib/use-calls";
 
@@ -40,7 +41,9 @@ function flash(call: CallDTO) {
 }
 
 function TodayPage() {
-  const today = istDateKey();
+  const [now, setNow] = useState(new Date());
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(timer); }, []);
+  const today = istDateKey(now);
   const { data: settings } = useQuery(settingsQuery);
   const { data, isLoading, error, refetch, isFetching } = useCalls(today, 2);
   const { data: missedData } = useMissedCalls();
@@ -48,7 +51,8 @@ function TodayPage() {
   const actions = useCallActions();
 
   const tomorrow = addDaysKey(today, 1);
-  const todays = (data?.calls ?? []).filter((c) => istDateKey(c.start) === today);
+  const calls = (data?.calls ?? []).map((call) => ({ ...call, status: callStatus({ ...call, marked: call.status === "done" ? "done" : null }, now) }));
+  const todays = calls.filter((c) => istDateKey(c.start) === today);
   const tomorrows = (data?.calls ?? []).filter((c) => istDateKey(c.start) === tomorrow);
   const othersToday = (data?.others ?? []).filter(
     (o) => istDateKey(o.start) === today || (o.allDay && o.start <= new Date(`${today}T12:00:00+05:30`).toISOString() && o.end > new Date(`${today}T12:00:00+05:30`).toISOString()),
@@ -56,6 +60,8 @@ function TodayPage() {
   const pendingCount = (missedData?.calls ?? []).length;
   const sent = todays.filter((c) => c.sentKinds.includes("reminder")).length;
   const next = todays.find((c) => c.status === "upcoming" || c.status === "live");
+  const focus = priorityCalls(calls, now);
+  const focused = focus.current ? [{ label: "Current call", call: focus.current }, { label: "Next call", call: focus.next }] : [{ label: "Next call", call: focus.next }, { label: "After that", call: focus.following }];
   const summary = summarizeDay(todays, activity);
 
   return (
@@ -71,7 +77,16 @@ function TodayPage() {
         </Button>
       </PageHeader>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Current and next calls" className="mb-6 grid gap-4 xl:grid-cols-2">
+        {isLoading ? <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading upcoming calls…</p> : error ? <p className="text-destructive">Couldn't load upcoming calls. Try Refresh.</p> : focused.map(({ label, call }) => (
+          <div key={label} className="min-w-0">
+            <h2 className="mb-2 text-base font-bold">{label}</h2>
+            {call ? <CallRow call={call} actions={actions} /> : <p className="py-4 text-sm text-muted-foreground">No further call planned in the next two days.</p>}
+          </div>
+        ))}
+      </section>
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
         <div className="surface-card bg-primary p-5 text-primary-foreground">
           <p className="eyebrow !text-primary-foreground/60">Calls today</p>
           <p className="mt-1 font-display text-5xl font-extrabold">{isLoading ? "–" : todays.length}</p>
@@ -98,13 +113,6 @@ function TodayPage() {
             {pendingCount}
           </p>
           <p className="mt-2 text-xs text-muted-foreground">Yellow calls · open the list →</p>
-        </Link>
-        <Link to="/assistant" className="surface-card group p-5 transition-shadow hover:shadow-[var(--shadow-lift)]">
-          <p className="eyebrow flex items-center gap-1.5">
-            <MessageSquareText className="size-3.5" /> Client asking for a time?
-          </p>
-          <p className="mt-2 font-display text-base font-bold leading-snug">Paste their message — see if you're free.</p>
-          <p className="mt-2 text-sm font-semibold text-primary group-hover:underline">Read a message →</p>
         </Link>
       </div>
 

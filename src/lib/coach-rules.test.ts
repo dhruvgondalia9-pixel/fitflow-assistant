@@ -17,9 +17,37 @@ import {
   normalizePhone,
   parseTitle,
   toIstIso,
+  priorityCalls,
+  zoomPhoneLink,
+  unrOpenedToday,
 } from "./coach-rules";
 import { buildMessage } from "./messages";
 import { mapSettings } from "./settings-shape";
+
+describe("current and next call", () => {
+  const now = new Date("2026-12-04T12:02:00+05:30");
+  const call = (start: string, end: string, status: "upcoming" | "live" | "done" | "missed" = "upcoming") => ({ start: toIstIso("2026-12-04", start), end: toIstIso("2026-12-04", end), status });
+  it("finds the current and next planned call even when unsorted", () => {
+    const current = call("12:00", "12:15");
+    const next = call("12:30", "12:45");
+    expect(priorityCalls([next, call("13:00", "13:15"), current, call("11:00", "11:15")], now)).toEqual({ current, next, following: call("13:00", "13:15") });
+  });
+  it("skips yellow and completed calls and treats end time as exclusive", () => {
+    const next = call("12:30", "12:45");
+    expect(priorityCalls([call("12:00", "12:15", "missed"), call("12:00", "12:30", "done"), call("11:45", "12:02"), next], now)).toEqual({ current: null, next, following: null });
+  });
+});
+it("fills Zoom Phone with the client's international number", () => {
+  expect(zoomPhoneLink("9265883480")).toBe("zoomphonecall://+919265883480");
+  expect(zoomPhoneLink(null)).toBeNull();
+  expect(zoomPhoneLink("123")).toBeNull();
+});
+it("resets UNR daily follow-up tracking at midnight IST", () => {
+  const log = { kind: "unr_checkin", created_at: "2026-12-03T18:29:00Z" };
+  expect(unrOpenedToday(log, new Date("2026-12-03T18:29:59Z"))).toBe(true);
+  expect(unrOpenedToday(log, new Date("2026-12-03T18:30:00Z"))).toBe(false);
+  expect(unrOpenedToday({ ...log, kind: "reminder" }, new Date(log.created_at))).toBe(false);
+});
 
 describe("calendar titles", () => {
   it("builds the onboarding title in the agreed format", () => {

@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/broadcast")({
   component: BroadcastPage,
 });
 
-const BULK_TEMPLATES: (TemplateKey | "custom")[] = ["workout", "onboarding", "noshow", "custom"];
+const BULK_TEMPLATES: (TemplateKey | "custom")[] = ["workout", "onboarding", "noshow", "unr_checkin", "unr_consultation", "unr_restart", "unr_support", "custom"];
 const CUSTOM_DEFAULT = "Hi {first_name}! 👋 ";
 
 function BroadcastPage() {
@@ -61,7 +61,7 @@ function BroadcastPage() {
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
     return clients.filter(
-      (c) => (stage === "all" || c.stage === stage) && (!s || c.full_name.toLowerCase().includes(s) || (c.ehr_id ?? "").includes(s)),
+      (c) => (stage === "all" || (stage === "unr" ? c.is_unresponsive : c.stage === stage)) && (!s || c.full_name.toLowerCase().includes(s) || (c.ehr_id ?? "").includes(s)),
     );
   }, [clients, q, stage]);
   const sendable = (c: Client) => normalizePhone(c.phone).length >= 11;
@@ -181,7 +181,7 @@ function BroadcastPage() {
           <div className="flex flex-col gap-3 sm:flex-row">
             <Input placeholder="Search name or EHR ID…" value={q} onChange={(e) => setQ(e.target.value)} className="sm:max-w-xs" />
             <div className="flex flex-wrap gap-1.5">
-              {[{ value: "all", label: "All" }, ...CLIENT_STAGES].map((s) => (
+              {[{ value: "all", label: "All" }, { value: "unr", label: "UNR" }, ...CLIENT_STAGES].map((s) => (
                 <button
                   key={s.value}
                   onClick={() => setStage(s.value)}
