@@ -1,13 +1,13 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CircleSlash, CalendarPlus, LogOut, Megaphone, UserRoundClock, Settings, Sun, Users } from "lucide-react";
+import { CalendarDays, CircleSlash, CalendarPlus, LogOut, Megaphone, UserRoundCheck, Settings, Sun, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accessQuery } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
   { to: "/today", label: "Today", icon: Sun },
-  { to: "/unr", label: "UNR clients", icon: UserRoundClock },
+  { to: "/unr", label: "UNR clients", icon: UserRoundCheck },
   { to: "/book", label: "Book call", icon: CalendarPlus },
   { to: "/schedule", label: "Schedule", icon: CalendarDays },
   { to: "/reschedule", label: "To reschedule", icon: CircleSlash, desktopOnly: true },

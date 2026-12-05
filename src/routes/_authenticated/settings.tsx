@@ -39,6 +39,10 @@ const TEMPLATE_INFO: Record<TemplateKey, { title: string; when: string }> = {
   workout: { title: "Workout shared", when: "After you upload the client's workout on their app." },
   confirm: { title: "Booking details", when: "Sent after you book a call." },
   reschedule: { title: "New time", when: "Sent after you move a call." },
+  unr_checkin: { title: "UNR · Gentle check-in", when: "A daily check-in for clients you haven't connected with recently." },
+  unr_consultation: { title: "UNR · Consultation follow-up", when: "Follow up on arranging the first consultation." },
+  unr_restart: { title: "UNR · Fresh start", when: "Encourage a small step back into their routine." },
+  unr_support: { title: "UNR · Workout support", when: "Ask how workouts are going and offer adjustments." },
 };
 
 function SettingsPage() {
@@ -163,8 +167,8 @@ function SettingsPage() {
               <Badge variant="warning">Tap-to-send</Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Every message opens in your WhatsApp with the text filled in — you just tap send. Fully automatic sending (and the
-              app reading client replies) needs your number connected through Meta's official WhatsApp Business connection.
+              Every message opens in your WhatsApp with the text filled in — you just tap send. Fully automatic sending
+              needs your number connected through Meta's official WhatsApp Business connection.
             </p>
           </section>
 

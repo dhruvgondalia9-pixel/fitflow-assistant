@@ -40,7 +40,7 @@ import { ZoomAudioButton } from "./ZoomAudioButton";
 
 const MENU_MESSAGES: TemplateKey[] = [...CALL_TEMPLATES, "workout"];
 
-export function CallRow({ call, actions, showDate = false }: { call: CallDTO; actions: CallActionsApi; showDate?: boolean }) {
+export function CallRow({ call, actions, showDate = false, focused = false }: { call: CallDTO; actions: CallActionsApi; showDate?: boolean; focused?: boolean }) {
   const { status } = call;
   const suggestions = suggestedMessages(call);
   const busy = actions.busyId === call.eventId;
@@ -50,10 +50,10 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
   const canAddLink = !!call.link;
 
   return (
-    <div id={`call-${call.eventId}`} className="@container scroll-mt-24">
+    <div id={`${focused ? "focus" : "call"}-${call.eventId}`} className="@container scroll-mt-24">
     <div
       className={cn(
-        "surface-card relative flex flex-col gap-3 overflow-hidden p-4 @2xl:flex-row @2xl:items-center",
+        "surface-card relative grid grid-cols-1 gap-3 overflow-hidden p-4 @2xl:grid-cols-[15rem_minmax(0,1fr)] @2xl:items-center",
         status === "missed" && "border-missed bg-missed/15",
         status === "done" && "opacity-70",
         status !== "done" && "animate-rise",
@@ -61,7 +61,7 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
     >
       {status === "missed" && <span className="missed-stripes absolute inset-y-0 left-0 w-1.5" aria-hidden />}
       {status === "live" && <span className="absolute inset-y-0 left-0 w-1.5 bg-accent" aria-hidden />}
-      <div className="flex items-center gap-4 @2xl:w-60 @2xl:shrink-0">
+      <div className="flex items-center gap-4">
         <div className="w-24">
           <div className="tabular whitespace-nowrap font-display text-xl font-bold">{formatTime12(call.start)}</div>
           {(showDate || !isToday) && <div className="text-xs text-muted-foreground">{formatDateShort(call.start)}</div>}
@@ -70,7 +70,7 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate font-semibold">{call.clientName}</p>
+          <p className="break-words font-semibold">{call.clientName}</p>
           {status === "missed" && <Badge variant="missed">Not done · needs new slot</Badge>}
           {status === "live" && (
             <Badge variant="success" className="gap-1.5">
@@ -85,7 +85,7 @@ export function CallRow({ call, actions, showDate = false }: { call: CallDTO; ac
           {!call.link && <span className="ml-2 text-destructive">· no Zoom link yet</span>}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 @2xl:col-span-2">
         <ZoomAudioButton phone={call.clientPhone} name={call.clientName} />
         {call.link && status !== "missed" && (
           <Button asChild variant="ghost" size="icon" aria-label="Open Zoom">

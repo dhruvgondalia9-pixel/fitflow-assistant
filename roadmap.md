@@ -1,10 +1,10 @@
 # Roadmap
 
-- [ ] Fix existing-email mobile sign-in and verify account access
-- [ ] Remove Read a message from the application
-- [ ] Show current and next call at the top of Today
-- [ ] Add Zoom Phone audio dialing with the client's number
-- [ ] Add a UNR client section with daily tap-to-send reminders
+- [x] Correct mobile sign-in return handling; verify existing-account access (email delivery/link-click still requires the user's inbox)
+- [x] Remove Read a message from the application
+- [x] Show current and next call at the top of Today
+- [x] Add Zoom Phone audio action with the client's number; Android copies the number because Zoom does not support direct dialing there
+- [x] Add a UNR client section with four editable daily tap-to-send reminders and daily chat-open tracking
 
 - [x] Import the uploaded 63 active-client names, EHR IDs and WhatsApp numbers, matching existing clients by EHR ID; retain other clients
 - [x] Make Zoom links optional and unchecked for every message, including call and bulk messages
@@ -19,7 +19,6 @@
 - [x] Quick booking (assessment 45m, demo 15m, weekly 15m repeating) with open-slot finder
 - [x] Today page with morning reminders + Zoom link from calendar
 - [x] Reschedule (this week / all following) + reschedule message
-- [x] Read-a-message AI: requested times + calendar availability + suggested reply
 - [x] New messages: introduction (new text), 10-min, 5-min, join now, didn't join, workout shared — editable in Settings
 - [x] Bulk message many clients
 - [x] Banana-yellow "not done" calls synced with Google Calendar + options (didn't-join msg, reschedule, mark done)
@@ -29,4 +28,3 @@
 - [x] Yellow calls on their own "To reschedule" page; Today shows only a short link
 - [x] Every outgoing message has an optional "Add Zoom link" checkbox, off by default
 - [ ] Automatic WhatsApp sending + 9 AM auto reminders — blocked: needs the WhatsApp Business connection (Meta) set up by Dhruv
-- [ ] Read incoming WhatsApp messages automatically (inbox) — blocked on the same connection

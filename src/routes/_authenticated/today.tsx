@@ -81,7 +81,7 @@ function TodayPage() {
         {isLoading ? <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading upcoming calls…</p> : error ? <p className="text-destructive">Couldn't load upcoming calls. Try Refresh.</p> : focused.map(({ label, call }) => (
           <div key={label} className="min-w-0">
             <h2 className="mb-2 text-base font-bold">{label}</h2>
-            {call ? <CallRow call={call} actions={actions} /> : <p className="py-4 text-sm text-muted-foreground">No further call planned in the next two days.</p>}
+            {call ? <CallRow call={call} actions={actions} focused /> : <p className="py-4 text-sm text-muted-foreground">No further call planned in the next two days.</p>}
           </div>
         ))}
       </section>
