@@ -112,7 +112,8 @@ export type TemplateKey =
   | "unr_checkin"
   | "unr_consultation"
   | "unr_restart"
-  | "unr_support";
+  | "unr_support"
+  | "checkin";
 
 export const TEMPLATE_KEYS: TemplateKey[] = [
   "onboarding",
@@ -128,6 +129,7 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "unr_consultation",
   "unr_restart",
   "unr_support",
+  "checkin",
 ];
 
 /** Short button labels for each message. */
@@ -145,6 +147,7 @@ export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
   unr_consultation: "Consultation follow-up",
   unr_restart: "Fresh start",
   unr_support: "Workout support",
+  checkin: "Book-a-call check-in",
 };
 export const UNR_TEMPLATES: TemplateKey[] = ["unr_checkin", "unr_consultation", "unr_restart", "unr_support"];
 
@@ -178,6 +181,7 @@ export function toggleLinkInText(text: string, link: string, include: boolean) {
 }
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
+  checkin: `Hey {first_name}, {coach_first_name} here! Hope your week is going great 💪 Just noticed we don't have our weekly call locked in yet. Let me know what time works best for you so we can get your slot booked!`,
   onboarding: `Hi {first_name}, {coach_first_name} this side... Your Fitness Coach, from ElevateNow !!
 
 Hope you're doing great! 💪
@@ -493,4 +497,50 @@ export function summarizeDay(
     if (a.action === "missed" && movedAway.has(a.event_id)) missedIds.add(a.event_id);
   }
   return { total: calls.length, done, missed: missedIds.size, live, upcoming, rescheduled: movedAway.size, byType };
+}
+
+
+// ---------- Needs attention ----------
+
+export type AttentionReason = "no_call" | "missed" | "overdue" | "unr_stalled";
+export const OVERDUE_DAYS = 8;
+export const UNR_STALE_DAYS = 3;
+
+export type AttentionInput = {
+  stage: string;
+  isUnresponsive: boolean;
+  snoozedUntil: string | null;
+  hasUpcoming: boolean;
+  lastDoneAt: string | null;
+  lastMissedAt: string | null;
+  /** Latest message sent or client update, for UNR staleness. */
+  lastTouchAt: string | null;
+};
+
+export type AttentionFlag = { reason: AttentionReason; label: string };
+
+function daysAgo(iso: string, now: Date) {
+  return Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
+}
+
+/** Why an active client needs a follow-up (empty = fine). Paused or snoozed clients are never flagged. */
+export function attentionFlags(c: AttentionInput, now: Date = new Date()): AttentionFlag[] {
+  if (c.stage === "paused") return [];
+  if (c.snoozedUntil && new Date(c.snoozedUntil).getTime() > now.getTime()) return [];
+  const flags: AttentionFlag[] = [];
+  if (!c.hasUpcoming) {
+    flags.push({ reason: "no_call", label: "No call booked" });
+    const lastMissedIsLatest = c.lastMissedAt && (!c.lastDoneAt || c.lastMissedAt > c.lastDoneAt);
+    if (lastMissedIsLatest) {
+      const d = daysAgo(c.lastMissedAt!, now);
+      flags.push({ reason: "missed", label: `Missed call ${d === 0 ? "today" : `${d} day${d === 1 ? "" : "s"} ago`}` });
+    }
+    if (c.lastDoneAt && daysAgo(c.lastDoneAt, now) > OVERDUE_DAYS) {
+      flags.push({ reason: "overdue", label: `Last call ${daysAgo(c.lastDoneAt, now)} days ago` });
+    }
+  }
+  if (c.isUnresponsive && (!c.lastTouchAt || daysAgo(c.lastTouchAt, now) >= UNR_STALE_DAYS)) {
+    flags.push({ reason: "unr_stalled", label: c.lastTouchAt ? `UNR · no update for ${daysAgo(c.lastTouchAt, now)} days` : "UNR · no update yet" });
+  }
+  return flags;
 }

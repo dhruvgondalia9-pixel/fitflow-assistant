@@ -430,3 +430,30 @@ export const importClientsFromCalendar = createServerFn({ method: "POST" })
     }
     return { created: rows.length, foundInCalendar: found.size };
   });
+
+export type AttentionSignalDTO = { clientId: string; hasUpcoming: boolean; lastDoneAt: string | null; lastMissedAt: string | null };
+
+/** Per-client calendar signals for the Needs attention list (last 60 days and next 60 days). */
+export const getAttentionSignals = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireCoach(context);
+    const today = istDateKey();
+    const [events, clients] = await Promise.all([
+      listEvents(toIstIso(addDaysKey(today, -60), "00:00"), toIstIso(addDaysKey(today, 60), "00:00"), 10),
+      loadClients(context.supabase),
+    ]);
+    const now = Date.now();
+    const map = new Map<string, AttentionSignalDTO>();
+    for (const e of events) {
+      const call = toCall(e, clients);
+      if (!call?.clientId) continue;
+      const s = map.get(call.clientId) ?? { clientId: call.clientId, hasUpcoming: false, lastDoneAt: null, lastMissedAt: null };
+      if (call.status === "missed") {
+        if (!s.lastMissedAt || call.start > s.lastMissedAt) s.lastMissedAt = call.start;
+      } else if (new Date(call.end).getTime() > now) s.hasUpcoming = true;
+      else if (!s.lastDoneAt || call.start > s.lastDoneAt) s.lastDoneAt = call.start;
+      map.set(call.clientId, s);
+    }
+    return { signals: [...map.values()] };
+  });

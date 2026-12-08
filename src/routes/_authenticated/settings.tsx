@@ -43,6 +43,7 @@ const TEMPLATE_INFO: Record<TemplateKey, { title: string; when: string }> = {
   unr_consultation: { title: "UNR · Consultation follow-up", when: "Follow up on arranging the first consultation." },
   unr_restart: { title: "UNR · Fresh start", when: "Encourage a small step back into their routine." },
   unr_support: { title: "UNR · Workout support", when: "Ask how workouts are going and offer adjustments." },
+  checkin: { title: "Needs attention · Book-a-call check-in", when: "One tap from the Needs attention list for clients with no call booked." },
 };
 
 function SettingsPage() {

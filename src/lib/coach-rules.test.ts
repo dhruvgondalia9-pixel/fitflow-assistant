@@ -247,3 +247,29 @@ describe("Zoom link in messages", () => {
     expect(toggleLinkInText(on, link, false)).toBe("Hi Riya, see you soon!");
   });
 });
+
+import { attentionFlags } from "./coach-rules";
+describe("needs attention", () => {
+  const now = new Date("2026-12-10T06:00:00Z");
+  const base: Record<string, unknown> = { stage: "weekly", isUnresponsive: false, snoozedUntil: null, hasUpcoming: false, lastDoneAt: null, lastMissedAt: null, lastTouchAt: null };
+  const reasons = (o: Record<string, unknown>) => attentionFlags({ ...base, ...o } as never, now).map((f) => f.reason);
+  it("flags a client with no future call", () => expect(reasons({})).toEqual(["no_call"]));
+  it("ignores clients with an upcoming call", () => expect(reasons({ hasUpcoming: true })).toEqual([]));
+  it("flags a missed call that was not rescheduled", () =>
+    expect(reasons({ lastMissedAt: "2026-12-07T06:00:00Z", lastDoneAt: "2026-12-01T06:00:00Z" })).toContain("missed"));
+  it("does not flag missed when a later call was done", () =>
+    expect(reasons({ lastMissedAt: "2026-12-01T06:00:00Z", lastDoneAt: "2026-12-07T06:00:00Z" })).not.toContain("missed"));
+  it("flags overdue only after more than 8 days", () => {
+    expect(reasons({ lastDoneAt: "2026-12-01T06:00:00Z" })).toContain("overdue");
+    expect(reasons({ lastDoneAt: "2026-12-02T06:00:00Z" })).not.toContain("overdue");
+  });
+  it("flags UNR clients with no update for 3+ days", () => {
+    expect(reasons({ hasUpcoming: true, isUnresponsive: true, lastTouchAt: "2026-12-07T06:00:00Z" })).toEqual(["unr_stalled"]);
+    expect(reasons({ hasUpcoming: true, isUnresponsive: true, lastTouchAt: "2026-12-08T06:00:00Z" })).toEqual([]);
+  });
+  it("hides snoozed and paused clients", () => {
+    expect(reasons({ snoozedUntil: "2026-12-11T00:00:00Z" })).toEqual([]);
+    expect(reasons({ snoozedUntil: "2026-12-09T00:00:00Z" })).toEqual(["no_call"]);
+    expect(reasons({ stage: "paused" })).toEqual([]);
+  });
+});

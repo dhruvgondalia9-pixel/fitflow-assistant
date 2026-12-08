@@ -148,6 +148,9 @@ function ClientsPage() {
   return (
     <div>
       <PageHeader eyebrow={`${clients.length} clients`} title="Clients">
+        <Button asChild variant="outline" size="sm">
+          <Link to="/attention">Needs attention</Link>
+        </Button>
         <Button variant="outline" size="sm" onClick={doImport} disabled={importing}>
           {importing ? <Loader2 className="animate-spin" /> : <Download />} Import from calendar
         </Button>

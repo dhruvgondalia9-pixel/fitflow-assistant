@@ -64,6 +64,8 @@ export type Database = {
       }
       clients: {
         Row: {
+          attention_snooze_reason: string | null
+          attention_snoozed_until: string | null
           coach_id: string
           created_at: string
           ehr_id: string | null
@@ -78,6 +80,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attention_snooze_reason?: string | null
+          attention_snoozed_until?: string | null
           coach_id?: string
           created_at?: string
           ehr_id?: string | null
@@ -91,6 +95,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          attention_snooze_reason?: string | null
+          attention_snoozed_until?: string | null
           coach_id?: string
           created_at?: string
           ehr_id?: string | null

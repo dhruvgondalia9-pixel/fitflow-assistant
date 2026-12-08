@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, CircleSlash, CalendarPlus, LogOut, Megaphone, UserRoundCheck, Settings, Sun, Users } from "lucide-react";
+import { CalendarDays, CircleSlash, AlertTriangle, CalendarPlus, LogOut, Megaphone, UserRoundCheck, Settings, Sun, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accessQuery } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
@@ -11,10 +11,11 @@ const NAV = [
   { to: "/book", label: "Book call", icon: CalendarPlus },
   { to: "/schedule", label: "Schedule", icon: CalendarDays },
   { to: "/reschedule", label: "To reschedule", icon: CircleSlash, desktopOnly: true },
+  { to: "/attention", label: "Needs attention", icon: AlertTriangle, desktopOnly: true },
   { to: "/clients", label: "Clients", icon: Users },
   { to: "/broadcast", label: "Bulk message", icon: Megaphone },
   { to: "/settings", label: "Settings", icon: Settings },
-] as { to: "/today" | "/unr" | "/book" | "/schedule" | "/reschedule" | "/clients" | "/broadcast" | "/settings"; label: string; icon: typeof Sun; desktopOnly?: boolean }[];
+] as { to: "/today" | "/unr" | "/book" | "/schedule" | "/reschedule" | "/attention" | "/clients" | "/broadcast" | "/settings"; label: string; icon: typeof Sun; desktopOnly?: boolean }[];
 
 export function AppShell() {
   const queryClient = useQueryClient();

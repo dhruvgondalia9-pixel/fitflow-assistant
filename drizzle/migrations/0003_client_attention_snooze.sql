@@ -1,0 +1,1 @@
+ALTER TABLE public.clients ADD COLUMN attention_snoozed_until timestamptz, ADD COLUMN attention_snooze_reason text;
