@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Needs attention list: no call booked, missed & unscheduled, overdue >8 days, stalled UNR; check-in message, book, snooze
+
 - [x] Correct mobile sign-in return handling; verify existing-account access (email delivery/link-click still requires the user's inbox)
 - [x] Remove Read a message from the application
 - [x] Show current and next call at the top of Today

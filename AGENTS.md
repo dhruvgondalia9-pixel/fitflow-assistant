@@ -45,3 +45,5 @@ use the editor.
 - Call "not done" status lives in Google Calendar as event `colorId` (`MISSED_COLOR_ID`), with `extendedProperties.private.prevColorId`/`callStatus`; `call_activity` only keeps history (missed/done/rescheduled) for the day summary. Why: Dhruv marks calls by colour directly in Calendar, so the colour is the source of truth.
 - Message texts are saved as overrides in `coach_settings.message_templates` (only values that differ from defaults); the old per-template columns are legacy fallbacks. Why: improved defaults still reach the coach.
 - Zoom links come from each event's Zoom add-on `conferenceData`; the API cannot create Zoom meetings, so a settings fallback link is used when missing.
+
+- "Needs attention" flags come from `attentionFlags` in coach-rules (calendar signals via `getAttentionSignals`, 60 days back/forward); snoozes live on `clients.attention_snoozed_until`. Why: flags derive from Calendar, only the snooze is stored.
