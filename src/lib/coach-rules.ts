@@ -113,7 +113,9 @@ export type TemplateKey =
   | "unr_consultation"
   | "unr_restart"
   | "unr_support"
-  | "checkin";
+  | "checkin"
+  | "workout_reminder"
+  | "workout_followup";
 
 export const TEMPLATE_KEYS: TemplateKey[] = [
   "onboarding",
@@ -130,6 +132,8 @@ export const TEMPLATE_KEYS: TemplateKey[] = [
   "unr_restart",
   "unr_support",
   "checkin",
+  "workout_reminder",
+  "workout_followup",
 ];
 
 /** Short button labels for each message. */
@@ -148,6 +152,8 @@ export const TEMPLATE_LABELS: Record<TemplateKey, string> = {
   unr_restart: "Fresh start",
   unr_support: "Workout support",
   checkin: "Book-a-call check-in",
+  workout_reminder: "Workout reminder",
+  workout_followup: "Workout follow-up",
 };
 export const UNR_TEMPLATES: TemplateKey[] = ["unr_checkin", "unr_consultation", "unr_restart", "unr_support"];
 
@@ -181,6 +187,20 @@ export function toggleLinkInText(text: string, link: string, include: boolean) {
 }
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, string> = {
+  workout_reminder: `Hey {first_name}! 👋 Good morning... ☀️
+
+You have a scheduled workout 🏋️‍♂️ today!! 📅
+
+Please do complete it... 💪
+
+Good day!! 😊✨`,
+  workout_followup: `Hey {first_name}! 👋 Hope your day went well... 🌙
+
+Did you complete today's workout 🏋️‍♂️?? 📅
+
+Let me know how it went, or if anything felt difficult... 💪
+
+Keep going!! 😊✨`,
   checkin: `Hey {first_name}, {coach_first_name} here! Hope your week is going great 💪 Just noticed we don't have our weekly call locked in yet. Let me know what time works best for you so we can get your slot booked!`,
   onboarding: `Hi {first_name}, {coach_first_name} this side... Your Fitness Coach, from ElevateNow !!
 
@@ -543,4 +563,32 @@ export function attentionFlags(c: AttentionInput, now: Date = new Date()): Atten
     flags.push({ reason: "unr_stalled", label: c.lastTouchAt ? `UNR · no update for ${daysAgo(c.lastTouchAt, now)} days` : "UNR · no update yet" });
   }
   return flags;
+}
+
+// ---------- "Text" reminder events ----------
+
+export type TextTaskKind = "workout_reminder" | "workout_followup";
+
+/** Calendar events titled "Text - <client> ..." are messages to send. Follow-up when the title says "follow". */
+export function parseTextTask(summary: string | null | undefined): { kind: TextTaskKind; rest: string } | null {
+  const m = /^\s*text\b\s*[-:–]?\s*(.*)$/i.exec(summary ?? "");
+  if (!m) return null;
+  const rest = (m[1] ?? "").trim();
+  return { kind: /follow/i.test(rest) ? "workout_followup" : "workout_reminder", rest };
+}
+
+/** Client whose full name appears in the title (longest match wins). */
+export function matchClientByName<T extends { full_name: string }>(rest: string, clients: T[]): T | null {
+  const hay = rest.toLowerCase().replace(/\s+/g, " ");
+  let best: T | null = null;
+  for (const c of clients) {
+    const name = c.full_name.trim().toLowerCase().replace(/\s+/g, " ");
+    if (name.length >= 2 && hay.includes(name) && (!best || name.length > best.full_name.trim().length)) best = c;
+  }
+  return best;
+}
+
+/** Name to greet when no client matches: the words before "for", "to", "-". */
+export function nameFromTextTask(rest: string) {
+  return rest.split(/\s+(?:-|–|for|to)\s+/i)[0]?.trim() || "there";
 }

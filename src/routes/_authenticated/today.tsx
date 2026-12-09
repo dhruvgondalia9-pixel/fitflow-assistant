@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BellRing, CalendarPlus, CircleSlash, Loader2, RefreshCw } from "lucide-react";
 import { CallRow } from "@/components/app/CallRow";
+import { TextTasks } from "@/components/app/TextTasks";
 import { DaySummary } from "@/components/app/DaySummary";
 import { DayTimeline } from "@/components/app/DayTimeline";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
@@ -85,6 +86,8 @@ function TodayPage() {
           </div>
         ))}
       </section>
+
+      <TextTasks tasks={(data?.texts ?? []).filter((t) => istDateKey(t.start) === today)} />
 
       <div className="mb-8 grid gap-4 sm:grid-cols-3">
         <div className="surface-card bg-primary p-5 text-primary-foreground">

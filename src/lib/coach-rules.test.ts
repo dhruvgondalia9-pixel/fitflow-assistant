@@ -273,3 +273,17 @@ describe("needs attention", () => {
     expect(reasons({ stage: "paused" })).toEqual([]);
   });
 });
+
+import { matchClientByName as _m, parseTextTask as _p } from "./coach-rules";
+describe("Text reminder events", () => {
+  it("reads follow-up vs reminder from the title", () => {
+    expect(_p("Text - Harshit Bajaj for Workout Follow Up")?.kind).toBe("workout_followup");
+    expect(_p("Text - Akash Rathod To Do Workout Today")?.kind).toBe("workout_reminder");
+    expect(_p("Weekly call | A_1_Dhruv | Elevate Now")).toBeNull();
+    expect(_p("Texture class")).toBeNull();
+  });
+  it("matches the client named in the title", () => {
+    const clients = [{ full_name: "Satish" }, { full_name: "Satish Ramalingam" }];
+    expect(_m("Satish Ramalingam - Workout Reminder Msg", clients)?.full_name).toBe("Satish Ramalingam");
+  });
+});

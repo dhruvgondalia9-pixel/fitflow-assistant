@@ -47,3 +47,4 @@ use the editor.
 - Zoom links come from each event's Zoom add-on `conferenceData`; the API cannot create Zoom meetings, so a settings fallback link is used when missing.
 
 - "Needs attention" flags come from `attentionFlags` in coach-rules (calendar signals via `getAttentionSignals`, 60 days back/forward); snoozes live on `clients.attention_snoozed_until`. Why: flags derive from Calendar, only the snooze is stored.
+- "Text - ..." calendar events become workout reminder/follow-up texts (`parseTextTask` in coach-rules); sent state = a `message_log` row for the event id. Why: Dhruv schedules these in Calendar.

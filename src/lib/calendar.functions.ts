@@ -15,6 +15,10 @@ import {
   extractMeetingLink,
   istDateKey,
   parseTitle,
+  parseTextTask,
+  matchClientByName,
+  nameFromTextTask,
+  type TextTaskKind,
   stageAfterBooking,
   toIstIso,
   untilBefore,
@@ -51,10 +55,22 @@ export type OtherEventDTO = {
   htmlLink: string | null;
 };
 
+/** A "Text - ..." calendar event: a message Dhruv needs to send. */
+export type TextTaskDTO = {
+  eventId: string;
+  kind: TextTaskKind;
+  title: string;
+  start: string;
+  clientId: string | null;
+  clientName: string;
+  clientPhone: string | null;
+  sent: boolean;
+};
+
 type ClientRow = { id: string; ehr_id: string | null; phone: string | null; full_name: string; stage: string };
 
 function isCallEvent(e: GEvent) {
-  return !!parseTitle(e.summary) || e.extendedProperties?.private?.["app"] === "elevate-desk";
+  return !!parseTextTask(e.summary) || !!parseTitle(e.summary) || e.extendedProperties?.private?.["app"] === "elevate-desk";
 }
 
 function toOther(e: GEvent): OtherEventDTO | null {
@@ -128,7 +144,8 @@ export const getCalls = createServerFn({ method: "POST" })
       .map(toOther)
       .filter((o): o is OtherEventDTO => !!o);
 
-    const ids = calls.map((c) => c.eventId);
+    const textEvents = events.filter((e) => parseTextTask(e.summary));
+    const ids = [...calls.map((c) => c.eventId), ...textEvents.map((e) => e.id)];
     const sent: Record<string, string[]> = {};
     if (ids.length) {
       const { data: logs, error } = await context.supabase
@@ -151,6 +168,22 @@ export const getCalls = createServerFn({ method: "POST" })
         sentKinds: sent[c.eventId] ?? [],
       })) as CallDTO[],
       others,
+      texts: textEvents.flatMap((e): TextTaskDTO[] => {
+        const t = parseTextTask(e.summary);
+        const startRaw = e.start?.dateTime ?? (e.start?.date ? toIstIso(e.start.date, "00:00") : null);
+        if (!t || !startRaw) return [];
+        const client = matchClientByName(t.rest, clients);
+        return [{
+          eventId: e.id,
+          kind: t.kind,
+          title: e.summary ?? "",
+          start: new Date(startRaw).toISOString(),
+          clientId: client?.id ?? null,
+          clientName: client?.full_name ?? nameFromTextTask(t.rest),
+          clientPhone: client?.phone ?? null,
+          sent: (sent[e.id] ?? []).length > 0,
+        }];
+      }),
     };
   });
 
