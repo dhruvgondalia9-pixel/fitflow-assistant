@@ -23,7 +23,7 @@ export function TextTasks({ tasks }: { tasks: TextTaskDTO[] }) {
     setDone((d) => [...d, id]);
     queryClient.invalidateQueries({ queryKey: ["calls"] });
   };
-  const textFor = (t: TextTaskDTO) => buildMessage(t.kind, settings, { clientName: t.clientName });
+  const textFor = (t: TextTaskDTO) => buildMessage(t.kind, settings, { clientName: t.clientName, variation: Math.max(0, tasks.findIndex((task) => task.eventId === t.eventId)) % 4 });
   const edit = (t: TextTaskDTO) =>
     setDraft({ title: `${TEMPLATE_LABELS[t.kind]} · ${t.clientName}`, kind: t.kind, text: textFor(t), clientId: t.clientId, clientName: t.clientName, phone: t.clientPhone, eventId: t.eventId, link: settings.defaultZoomLink });
 

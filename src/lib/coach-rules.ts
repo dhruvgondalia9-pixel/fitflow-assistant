@@ -655,3 +655,80 @@ export function matchClientByName<T extends { full_name: string }>(rest: string,
 export function nameFromTextTask(rest: string) {
   return rest.split(/\s+(?:-|–|for|to)\s+/i)[0]?.trim() || "there";
 }
+
+export const MESSAGE_TONES = ["friendly", "professional", "short", "motivating"] as const;
+export type MessageTone = typeof MESSAGE_TONES[number];
+export const TONE_LABELS: Record<MessageTone, string> = {
+  friendly: "😊 Friendly", professional: "👔 Professional", short: "⚡ Short & Crisp", motivating: "💪 Motivating",
+};
+export const MESSAGE_VARIATION_COUNT = 4;
+
+/** Preserve the full factual body, including saved coach overrides; only vary phrasing. */
+export function messageVariation(source: string, kind: string, clientName: string, tone: MessageTone = "friendly", index = 0) {
+  const n = ((index % MESSAGE_VARIATION_COUNT) + MESSAGE_VARIATION_COUNT) % MESSAGE_VARIATION_COUNT;
+  let body = toggleLinkInText(source, "{link}", false).trim();
+  const name = firstName(clientName);
+  // Remove only a greeting, never the following factual sentence.
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  body = body.replace(new RegExp(`^(?:Hi|Hey|Hello|Dear)\\s+\\*?${escaped}\\*?[,!]?\\s*(?:👋\\s*)?`, "i"), "");
+  body = body.replace(/^Hey good morning\s*/i, "Good morning! ");
+  const swaps: [string, string[]][] = [
+    ["we have a call today", ["we have a call today", "our call is scheduled for today", "we have our call planned today", "we are connecting for our call today"]],
+    ["pls join at", ["pls join at", "please be ready at", "please join us at", "please connect at"]],
+    ["I've started the call and I'm waiting for you", ["I've started the call and I'm waiting for you", "The call has started and I'm ready for you", "I'm on the call now and waiting for you", "Our call is live and I'm ready to connect"]],
+    ["has been moved to", ["has been moved to", "has been moved — the new date is", "has been moved and is now on", "has been moved; we will connect on"]],
+    ["your workout plan has been shared with you on the app", ["your workout plan has been shared with you on the app", "your workout plan is now available on the app", "you can now find your workout plan on the app", "I've shared your workout plan with you on the app"]],
+    ["I noticed we haven't connected in a while and wanted to check in", ["I noticed we haven't connected in a while and wanted to check in", "It's been a little while since we connected, so I'm checking in", "I wanted to check in as we haven't connected recently", "We haven't connected for a while, and I'd like to hear how you're doing"]],
+    ["Just a quick reminder", ["we have a call today", ["we have a call today", "our call is scheduled for today", "we have our call planned today", "we are connecting for our call today"]],
+    ["pls join at", ["pls join at", "please be ready at", "please join us at", "please connect at"]],
+    ["I've started the call and I'm waiting for you", ["I've started the call and I'm waiting for you", "The call has started and I'm ready for you", "I'm on the call now and waiting for you", "Our call is live and I'm ready to connect"]],
+    ["has been moved to", ["has been moved to", "has been moved — the new date is", "has been moved and is now on", "has been moved; we will connect on"]],
+    ["your workout plan has been shared with you on the app", ["your workout plan has been shared with you on the app", "your workout plan is now available on the app", "you can now find your workout plan on the app", "I've shared your workout plan with you on the app"]],
+    ["I noticed we haven't connected in a while and wanted to check in", ["I noticed we haven't connected in a while and wanted to check in", "It's been a little while since we connected, so I'm checking in", "I wanted to check in as we haven't connected recently", "We haven't connected for a while, and I'd like to hear how you're doing"]],
+    ["Just a quick reminder", "A quick heads-up", "A friendly reminder", "A little reminder"]],
+    ["Please let me know", ["Please let me know", "Do let me know", "Please share", "Could you let me know"]],
+    ["Let me know", ["Let me know", "Do let me know", "Please tell me", "Send me an update on"]],
+    ["Hope you're doing great", ["Hope you're doing great", "Hope you're having a good day", "Hope all is well", "Hope your day is going well"]],
+    ["See you there", ["See you there", "Looking forward to connecting", "See you on the call", "Looking forward to our call"]],
+    ["No worries at all", ["No worries at all", "That's absolutely fine", "No problem", "That's okay"]],
+    ["Please do complete it", ["Please do complete it", "Please make time to complete it", "Please complete your session", "Please follow through with it"]],
+    ["Did you complete today's workout", ["Did you complete today's workout", "How did today's workout go", "Were you able to finish today's workout", "How was your workout today"]],
+  ];
+  for (const [from, options] of swaps) body = body.split(from).join(options[n] ?? from);
+  const greetings: Record<MessageTone, string[]> = {
+    friendly: [`Hey ${name}! 👋`, `Hi ${name}! 😊`, `Hello ${name}!`, `Hey ${name}, hope you're well!`],
+    professional: [`Hello ${name},`, `Dear ${name},`, `Good day ${name},`, `Hi ${name},`],
+    short: [`${name} —`, `Hi ${name}:`, `${name},`, `Hey ${name}:`],
+    motivating: [`Hi ${name}! 💪`, `Let's keep going, ${name}!`, `Hey ${name}! 🔥`, `You've got this, ${name}!`],
+  };
+  if (tone === "professional" || tone === "short") {
+    body = body.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/!{2,}/g, "!")
+      .replace(/\bpls\b/gi, "please").replace(/\bwe're\b/gi, "we are").replace(/\bI'll\b/g, "I will")
+      .replace(/\bI've\b/g, "I have").replace(/\byou're\b/gi, "you are").replace(/[ \t]{2,}/g, " ");
+  }
+  if (tone === "short") body = body.replace(/Just a quick reminder\s*[—-]?\s*/i, "Reminder: ").replace(/\n{2,}/g, "\n");
+  return `${greetings[tone][n]}\n\n${body.trim()}`;
+}
+
+/** Tokens restored locally after AI; names, numbers, dates, URLs and placeholders stay exact. */
+export function protectMessageFacts(text: string, clientName: string) {
+  const name = firstName(clientName);
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`\\b(?:today|tomorrow|weekly call|demo call|fitness assessment|fitness consultation|has been moved|is booked|scheduled workout|started the call)\\b|https?:\\/\\/[^\\s]+|\\{[^}]+\\}|\\b${escaped}\\b|\\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day)?\\b|\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\b|\\b\\d+(?::\\d+)?(?:\\s*(?:AM|PM))?\\b`, "gi");
+  const facts: string[] = [];
+  const masked = text.replace(pattern, (fact) => { facts.push(fact); return `[[FACT_${facts.length - 1}]]`; });
+  return { masked, facts };
+}
+
+export function restoreMessageFacts(rewrite: string, facts: string[]) {
+  for (let i = 0; i < facts.length; i++) {
+    if (rewrite.split(`[[FACT_${i}]]`).length !== 2) throw new Error("The rewrite changed a protected detail. Your original draft is safe.");
+  }
+  const stripped = rewrite.replace(/\[\[FACT_\d+\]\]/g, "");
+  if (/\d|https?:|\{[^}]+\}|working hours|office hours|availability window/i.test(stripped)) throw new Error("The rewrite added an unverified detail. Your original draft is safe.");
+  return rewrite.replace(/\[\[FACT_(\d+)\]\]/g, (_, i: string) => {
+    const fact = facts[Number(i)];
+    if (fact === undefined) throw new Error("The rewrite changed a protected detail.");
+    return fact;
+  }).trim();
+}

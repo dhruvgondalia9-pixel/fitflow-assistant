@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MessageVariationControls } from "./MessageVariationControls";
 
 export type WhatsAppDraft = {
   title: string;
@@ -86,6 +87,7 @@ export function WhatsAppDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="wa-text">Message</Label>
+            {draft && <MessageVariationControls key={`${draft.eventId ?? draft.clientId ?? "draft"}:${draft.kind}`} source={draft.text} text={text} kind={draft.kind} clientName={draft.clientName} link={draft.link ?? ""} withLink={withLink} onChange={setText} />}
             <Textarea id="wa-text" value={text} onChange={(e) => setText(e.target.value)} rows={10} className="font-sans text-sm" />
           </div>
           <>

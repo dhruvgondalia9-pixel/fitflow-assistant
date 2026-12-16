@@ -41,3 +41,5 @@
 - [x] Collapsible morning brief and manual per-call reminder queue; real screen and fake-message queue checked, no client messages sent in verification
 - [x] Monthly client coverage filters, status, booking and nudges; real desktop and 390px phone screens checked
 - [x] Mobile bottom menu shows Needs attention in place of UNR; UNR stays in the desktop menu and behind a link on the Needs attention page
+
+- [x] Add instant message variations, four tones, coach-only AI rephrasing, and queue rotation; factual-preservation tests, desktop/390px controls, and a live AI rewrite passed without sending messages

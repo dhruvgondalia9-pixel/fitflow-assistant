@@ -4,9 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { CallDTO } from "@/lib/calendar.functions";
 import { useCallActions } from "./CallActions";
 import { MorningBrief } from "./MorningBrief";
+import { TextTasks } from "./TextTasks";
 
 const mocks = vi.hoisted(() => ({ status: vi.fn(), open: vi.fn(), log: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@/lib/message-rephrase.functions", () => ({ rephraseMessage: vi.fn() }));
 vi.mock("@/lib/calendar.functions", () => ({ setCallStatus: mocks.status }));
 vi.mock("@/lib/whatsapp-send", () => ({ openWhatsApp: mocks.open, logMessage: mocks.log }));
 vi.mock("./RescheduleDialog", () => ({ RescheduleDialog: () => null }));
@@ -76,5 +78,21 @@ describe("manual reminder queue interactions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open reminder in WhatsApp" }));
     await screen.findByText(/All reminders reviewed/);
     expect(mocks.open.mock.calls[1]?.[1]).not.toContain("zoom.us");
+    expect(mocks.open.mock.calls[0]?.[1]).toMatch(/^Hey Test!/);
+    expect(mocks.open.mock.calls[1]?.[1]).toMatch(/^Hi Second!/);
+  });
+});
+
+describe("workout queue rotation", () => {
+  it("alternates variants and hides a task only after its history is saved", async () => {
+    mount(<TextTasks tasks={[{ eventId: "text-1", kind: "workout_reminder", title: "Text fixture", start: call.start, clientId: call.clientId, clientName: "First Fixture", clientPhone: call.clientPhone, sent: false }, { eventId: "text-2", kind: "workout_reminder", title: "Text fixture", start: call.start, clientId: call.clientId, clientName: "Second Fixture", clientPhone: call.clientPhone, sent: false }]} />);
+    await screen.findByText("Texts to send today · 2");
+    fireEvent.click(screen.getAllByRole("button", { name: "Send", exact: true })[0]!);
+    await screen.findByText("Texts to send today · 1");
+    expect(mocks.open.mock.calls[0]?.[1]).toMatch(/^Hey First!/);
+    fireEvent.click(screen.getByRole("button", { name: "Send", exact: true }));
+    await waitFor(() => expect(screen.queryByText(/Texts to send today/)).not.toBeInTheDocument());
+    expect(mocks.open.mock.calls[1]?.[1]).toMatch(/^Hi Second!/);
+    expect(mocks.log).toHaveBeenCalledTimes(2);
   });
 });

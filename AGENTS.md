@@ -55,3 +55,5 @@ use the editor.
 - Quick outcomes use the shared callOutcomePatch and authenticated setCallStatus mutation; activity stores done/missed, not new action types. Why: Calendar colours remain authoritative without schema changes.
 - MorningBrief reuses call actions and message_log; queue progress means WhatsApp opened, never confirmed delivery. Why: tap-to-send cannot verify delivery.
 - Monthly client filters use URL search and the shared monthly counts query. Why: back navigation retains filters and no second counter can drift.
+
+- Message variants and factual token protection are pure coach-rules functions; shared editor controls use a coach-authenticated server function for AI and restore Zoom links locally. Why: templates, mobile editors, and queues preserve the same facts and approval rules.

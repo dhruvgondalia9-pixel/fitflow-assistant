@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Loader2, Megaphone, MessageCircle, SkipForward, X } from "lucide-react";
 import { toast } from "sonner";
+import { WhatsAppDialog, type WhatsAppDraft } from "@/components/app/WhatsAppDialog";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -57,6 +58,7 @@ function BroadcastPage() {
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [addLink, setAddLink] = useState(false);
+  const [draft, setDraft] = useState<WhatsAppDraft | null>(null);
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -140,6 +142,7 @@ function BroadcastPage() {
               </span>
             </div>
             <p className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-3 text-sm">{textFor(current)}</p>
+            <Button variant="outline" onClick={() => setDraft({ title: `Message · ${current.full_name}`, kind: template === "custom" ? "bulk" : template, text: textFor(current), clientId: current.id, clientName: current.full_name, phone: current.phone, link: settings?.defaultZoomLink ?? null })}>Edit / Rephrase message</Button>
             <label className="zoom-link-toggle">
               <Checkbox checked={addLink} disabled={!settings?.defaultZoomLink} onCheckedChange={(v) => setAddLink(v === true)} /> Add Zoom link
             </label>
@@ -159,6 +162,7 @@ function BroadcastPage() {
             <p className="text-sm text-muted-foreground">{done.size} chats opened.</p>
           </div>
         )}
+        <WhatsAppDialog draft={draft} onClose={() => setDraft(null)} onSent={() => { if (current) { setDone(new Set(done).add(current.id)); setIndex(index + 1); setAddLink(false); } }} />
         <div className="mt-4 flex justify-end">
           <Button variant="ghost" onClick={finish}>
             <X /> {current ? "Stop" : "Close"}

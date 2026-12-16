@@ -28,6 +28,7 @@ export function MorningBrief({ calls, texts, counts, loading, actions }: {
   const { data: settings } = useQuery(settingsQuery);
   const pending = morningReminderCalls(calls, opened, skipped);
   const current = pending[0];
+  const variation = current ? Math.max(0, calls.findIndex((c) => c.eventId === current.eventId)) % 4 : 0;
   const already = calls.filter((c) => c.sentKinds.includes("reminder") || opened.includes(c.eventId));
   const priority = counts ? calls.filter((c) => {
     const key = c.clientId ?? (c.ehrId ? `ehr:${c.ehrId}` : null);
@@ -38,12 +39,12 @@ export function MorningBrief({ calls, texts, counts, loading, actions }: {
   async function send() {
     if (!current || !settings || busy) return;
     if (normalizePhone(current.clientPhone).length < 11) {
-      setDraft({ title: `Morning reminder · ${current.clientName}`, kind: "reminder", text: buildMessage("reminder", settings, { clientName: current.clientName, type: current.type, start: current.start }), clientId: current.clientId, clientName: current.clientName, phone: current.clientPhone, eventId: current.eventId, link: current.link });
+      setDraft({ title: `Morning reminder · ${current.clientName}`, kind: "reminder", text: buildMessage("reminder", settings, { clientName: current.clientName, type: current.type, start: current.start, variation }), clientId: current.clientId, clientName: current.clientName, phone: current.clientPhone, eventId: current.eventId, link: current.link });
       return;
     }
     setBusy(true);
     try {
-      if (await actions.sendNow(current, "reminder", withLink, true)) {
+      if (await actions.sendNow(current, "reminder", withLink, true, variation)) {
         setOpened((old) => [...old, current.eventId]);
         setWithLink(false);
       }
@@ -69,7 +70,8 @@ export function MorningBrief({ calls, texts, counts, loading, actions }: {
         <p className="text-sm font-semibold">{already.length} opened · {pending.length} remaining · {skipped.length} skipped</p>
         {current ? <div className="space-y-3">
           <h3 className="text-lg font-bold">{current.clientName}</h3>
-          <p className="whitespace-pre-wrap rounded-xl bg-secondary p-4 text-sm">{settings && buildMessage("reminder", settings, { clientName: current.clientName, type: current.type, start: current.start, link: current.link, addLink: withLink })}</p>
+          <p className="whitespace-pre-wrap rounded-xl bg-secondary p-4 text-sm">{settings && buildMessage("reminder", settings, { clientName: current.clientName, type: current.type, start: current.start, link: current.link, addLink: withLink, variation })}</p>
+          <Button variant="outline" size="sm" onClick={() => { if (settings) setDraft({ title: `Morning reminder · ${current.clientName}`, kind: "reminder", text: buildMessage("reminder", settings, { clientName: current.clientName, type: current.type, start: current.start, variation }), clientId: current.clientId, clientName: current.clientName, phone: current.clientPhone, eventId: current.eventId, link: current.link }); }}>Edit / Rephrase reminder</Button>
           <label className="zoom-link-toggle"><Checkbox checked={withLink} disabled={!current.link} onCheckedChange={(v) => setWithLink(v === true)} /> Add Zoom link</label>
           <div className="flex flex-wrap gap-2"><Button variant="whatsapp" disabled={busy} onClick={() => void send()}>Open reminder in WhatsApp</Button><Button variant="outline" disabled={busy} onClick={() => { setSkipped((old) => [...old, current.eventId]); setWithLink(false); }}><SkipForward /> Skip for now</Button></div>
         </div> : <p className="rounded-xl bg-primary/10 p-4 font-semibold">All reminders reviewed. {skipped.length > 0 ? "Reopen the queue to revisit skipped calls." : "No reminders remaining."}</p>}

@@ -1,5 +1,7 @@
 import {
   CALL_TYPES,
+  messageVariation,
+  type MessageTone,
   fillTemplate,
   firstName,
   formatDateShort,
@@ -15,7 +17,7 @@ import type { CoachSettings } from "./settings-shape";
 export function buildMessage(
   kind: TemplateKey,
   settings: CoachSettings,
-  opts: { clientName: string; type?: CallType; start?: string; link?: string | null; addLink?: boolean },
+  opts: { clientName: string; type?: CallType; start?: string; link?: string | null; addLink?: boolean; variation?: number; tone?: MessageTone },
 ) {
   const include = includesLink(kind, opts.addLink ?? false) && !!opts.link;
   const text = fillTemplate(templateWithLink(settings.templates[kind], include), {
@@ -26,5 +28,6 @@ export function buildMessage(
     time: opts.start ? formatTime12(opts.start) : "",
     link: include ? (opts.link ?? "") : "",
   });
-  return toggleLinkInText(text, opts.link ?? "", include);
+  const varied = opts.variation === undefined && opts.tone === undefined ? text : messageVariation(text, kind, opts.clientName, opts.tone ?? "friendly", opts.variation ?? 0);
+  return toggleLinkInText(varied, opts.link ?? "", include);
 }

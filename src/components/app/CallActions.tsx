@@ -29,9 +29,9 @@ export function useCallActions() {
     queryClient.invalidateQueries({ queryKey: ["activity"] });
   }
 
-  function textFor(call: CallDTO, kind: TemplateKey, addLink: boolean) {
+  function textFor(call: CallDTO, kind: TemplateKey, addLink: boolean, variation?: number) {
     if (!settings) return "";
-    return buildMessage(kind, settings, { clientName: call.clientName, type: call.type, start: call.start, link: call.link, addLink });
+    return buildMessage(kind, settings, { clientName: call.clientName, type: call.type, start: call.start, link: call.link, addLink, ...(variation === undefined ? {} : { variation }) });
   }
 
   function edit(call: CallDTO, kind: TemplateKey, addLink = false) {
@@ -49,14 +49,14 @@ export function useCallActions() {
   }
 
   /** One tap: opens WhatsApp straight away with the message filled in. */
-  async function sendNow(call: CallDTO, kind: TemplateKey, addLink = false, requireSaved = false) {
+  async function sendNow(call: CallDTO, kind: TemplateKey, addLink = false, requireSaved = false, variation?: number) {
     if (!settings) return false;
     const phone = normalizePhone(call.clientPhone);
     if (phone.length < 11) {
       edit(call, kind, addLink);
       return false;
     }
-    const text = textFor(call, kind, addLink);
+    const text = textFor(call, kind, addLink, variation);
     openWhatsApp(phone, text);
     await logMessage({ clientId: call.clientId, eventId: call.eventId, kind, body: text, requireSaved });
     toast.success(`${TEMPLATE_LABELS[kind]} ready for ${call.clientName} — tap send in WhatsApp`);
