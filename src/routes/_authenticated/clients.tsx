@@ -6,6 +6,8 @@ import { CalendarPlus, ChevronDown, Download, Loader2, MessageCircle, Pencil, Ph
 import { toast } from "sonner";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { QuickPhoneEntry } from "@/components/app/QuickPhoneEntry";
+import { MonthlyCallProgress } from "@/components/app/MonthlyCallProgress";
+import { useMonthlyCallCounts } from "@/lib/use-calls";
 import { WhatsAppDialog, type WhatsAppDraft } from "@/components/app/WhatsAppDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,12 +34,18 @@ import {
   normalizePhone,
   stageLabel,
   type TemplateKey,
+  matchesMonthlyFilter,
 } from "@/lib/coach-rules";
 import { buildMessage } from "@/lib/messages";
 import { clientsQuery, settingsQuery, type Client } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/clients")({
+  validateSearch: (s: Record<string, unknown>): { q?: string; stage?: string; coverage?: string } => ({
+    ...(typeof s["q"] === "string" ? { q: s["q"] } : {}),
+    ...(typeof s["stage"] === "string" ? { stage: s["stage"] } : {}),
+    ...(typeof s["coverage"] === "string" ? { coverage: s["coverage"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Clients — Elevate Coach Desk" },
@@ -68,8 +76,15 @@ function ClientsPage() {
   const runImport = useServerFn(importClientsFromCalendar);
   const { data: clients = [], isLoading } = useQuery(clientsQuery);
   const { data: settings } = useQuery(settingsQuery);
-  const [q, setQ] = useState("");
-  const [stage, setStage] = useState<string>("all");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const q = search.q ?? "";
+  const stage = search.stage ?? "all";
+  const coverage = search.coverage ?? "all";
+  const monthly = useMonthlyCallCounts();
+  const counts = monthly.isError ? undefined : monthly.data?.counts;
+  const setQ = (q: string) => void navigate({ search: (old) => ({ ...old, q }) , replace: true });
+  const setStage = (stage: string) => void navigate({ search: (old) => ({ ...old, stage }) });
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -81,9 +96,10 @@ function ClientsPage() {
     return clients.filter(
       (c) =>
         (stage === "all" || c.stage === stage) &&
+        (coverage === "all" || (!!counts && matchesMonthlyFilter(counts[c.id]?.total ?? 0, coverage))) &&
         (!s || c.full_name.toLowerCase().includes(s) || (c.ehr_id ?? "").includes(s) || (c.phone ?? "").includes(s)),
     );
-  }, [clients, q, stage]);
+  }, [clients, q, stage, coverage, counts]);
 
   async function save() {
     if (!form || !form.full_name.trim()) return;
@@ -189,6 +205,12 @@ function ClientsPage() {
         </div>
       </div>
 
+      <div className="mb-4 flex flex-wrap gap-2" aria-label="Monthly completion filters">
+        {[['all', 'All Clients'], ['needs', 'Needs Calls (0 or 1 done)'], ['progress', 'In Progress (2 done)'], ['met', 'Goal Met (3+ done)']].map(([value, label]) => <Button key={value} size="sm" variant={coverage === value ? "energy" : "outline"} aria-pressed={coverage === value} onClick={() => void navigate({ search: (old) => ({ ...old, coverage: value ?? "all" }) })}>{label}</Button>)}
+      </div>
+      {monthly.isError && <p className="mb-4 text-sm text-destructive">Monthly counts unavailable. <Button size="sm" variant="outline" onClick={() => void monthly.refetch()}>Retry monthly counts</Button></p>}
+      {coverage !== "all" && monthly.isPending && <p className="mb-4 text-sm text-muted-foreground">Loading monthly counts…</p>}
+
       {isLoading ? (
         <Loader2 className="size-5 animate-spin text-muted-foreground" />
       ) : clients.length === 0 ? (
@@ -211,8 +233,10 @@ function ClientsPage() {
                   EHR {c.ehr_id ?? "—"} · {c.phone ? `+${c.phone}` : <span className="text-warning-foreground">no number</span>}
                   {c.notes && <span> · {c.notes}</span>}
                 </p>
+                <MonthlyCallProgress clientId={c.id} ehrId={c.ehr_id ?? ""} />
               </div>
               <div className="flex flex-wrap gap-2">
+                {counts && (counts[c.id]?.total ?? 0) <= 1 && <Button size="sm" variant="whatsapp" onClick={() => message(c, "checkin")}><MessageCircle /> Nudge WhatsApp</Button>}
                 {(c.stage === "new" || c.stage === "onboarding_sent") && (
                   <Button size="sm" variant={c.onboarding_sent_at ? "outline" : "whatsapp"} onClick={() => message(c, "onboarding")}>
                     <Send /> {c.onboarding_sent_at ? "Resend introduction" : "Send introduction"}
@@ -238,7 +262,7 @@ function ClientsPage() {
                 </DropdownMenu>
                 <Button asChild size="sm" variant="soft">
                   <Link to="/book" search={{ clientId: c.id, type: nextCallTypeForStage(c.stage) }}>
-                    <CalendarPlus /> Book
+                    <CalendarPlus /> {counts && (counts[c.id]?.total ?? 0) <= 1 ? "Book Slot" : "Book"}
                   </Link>
                 </Button>
                 <Button

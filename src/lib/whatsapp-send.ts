@@ -16,6 +16,7 @@ export async function logMessage(opts: {
   body: string;
   phoneUsed?: string;
   previousPhone?: string | null;
+  requireSaved?: boolean;
 }) {
   const writes: PromiseLike<unknown>[] = [
     supabase.from("message_log").insert({
@@ -34,5 +35,10 @@ export async function logMessage(opts: {
       writes.push(supabase.from("clients").update({ stage: "onboarding_sent" }).eq("id", opts.clientId).eq("stage", "new"));
     }
   }
-  await Promise.all(writes);
+  const results = await Promise.all(writes);
+  for (const result of results) {
+    if (opts.requireSaved && result && typeof result === "object" && "error" in result && result.error) {
+      throw new Error("WhatsApp opened, but its history could not be saved. Please refresh and try again.");
+    }
+  }
 }

@@ -30,6 +30,29 @@ export const CALL_TYPES: Record<
 
 export const WEEKLY_RRULE = "RRULE:FREQ=WEEKLY";
 
+export type CallOutcome = "video" | "audio" | "missed" | "done" | "clear";
+
+/** Calendar patch shared by outcome controls and the authenticated handler. */
+export function callOutcomePatch(outcome: CallOutcome, colorId: string | null, priv: Record<string, string>) {
+  const wasMissed = colorId === MISSED_COLOR_ID;
+  if (outcome === "missed") return {
+    colorId: MISSED_COLOR_ID,
+    extendedProperties: { private: { ...priv, callStatus: "missed", prevColorId: wasMissed ? (priv["prevColorId"] ?? "") : (colorId ?? "") } },
+  };
+  return {
+    ...(outcome === "video" ? { colorId: VIDEO_COLOR_ID } : outcome === "audio" ? { colorId: AUDIO_COLOR_ID } : wasMissed ? { colorId: priv["prevColorId"] || null } : {}),
+    extendedProperties: { private: { ...priv, callStatus: outcome === "clear" ? "" : "done", prevColorId: "" } },
+  };
+}
+
+export function matchesMonthlyFilter(total: number, filter: string) {
+  return filter === "needs" ? total <= 1 : filter === "progress" ? total === 2 : filter === "met" ? total >= 3 : true;
+}
+
+export function morningReminderCalls<T extends { eventId: string; status: CallStatus; sentKinds: string[] }>(calls: T[], opened: string[] = [], skipped: string[] = []) {
+  return calls.filter((c) => c.status !== "missed" && !c.sentKinds.includes("reminder") && !opened.includes(c.eventId) && !skipped.includes(c.eventId));
+}
+
 export const CLIENT_STAGES = [
   { value: "new", label: "New" },
   { value: "onboarding_sent", label: "Onboarding sent" },

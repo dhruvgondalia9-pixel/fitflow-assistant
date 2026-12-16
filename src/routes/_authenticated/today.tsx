@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BellRing, CalendarPlus, CircleSlash, Loader2, RefreshCw } from "lucide-react";
 import { CallRow } from "@/components/app/CallRow";
+import { MorningBrief } from "@/components/app/MorningBrief";
 import { TextTasks } from "@/components/app/TextTasks";
 import { DaySummary } from "@/components/app/DaySummary";
 import { DayTimeline } from "@/components/app/DayTimeline";
@@ -78,6 +79,8 @@ function TodayPage() {
           </Link>
         </Button>
       </PageHeader>
+
+      <MorningBrief calls={todays} texts={(data?.texts ?? []).filter((t) => istDateKey(t.start) === today)} counts={monthly.isError ? undefined : monthly.data?.counts} loading={isLoading || !!error} actions={actions} />
 
       <section aria-label="Current and next calls" className="mb-6 grid gap-4 xl:grid-cols-2">
         {isLoading ? <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading upcoming calls…</p> : error ? <p className="text-destructive">Couldn't load upcoming calls. Try Refresh.</p> : focused.map(({ label, call }) => (

@@ -4,7 +4,6 @@ import {
   CircleCheck,
   CircleSlash,
   ExternalLink,
-  Loader2,
   MessageCircle,
   MoreHorizontal,
   PencilLine,
@@ -121,17 +120,6 @@ export function CallRow({ call, actions, showDate = false, focused = false }: { 
             {TEMPLATE_LABELS[k]}
           </Button>
         ))}
-        {status === "live" && (
-          <Button variant="soft" size="sm" onClick={() => actions.setStatus(call, "missed")} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <CircleSlash />} Not done
-          </Button>
-        )}
-        {status === "done" && isToday && (
-          <Button variant="ghost" size="sm" onClick={() => actions.setStatus(call, "missed")} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <CircleSlash />} Didn't happen
-          </Button>
-        )}
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" aria-label={`More for ${call.clientName}`}>
@@ -182,6 +170,16 @@ export function CallRow({ call, actions, showDate = false, focused = false }: { 
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {isToday && new Date(call.start).getTime() <= Date.now() && (
+        <div className="col-span-full border-t border-border pt-3" aria-label={`Mark outcome for ${call.clientName}`}>
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Mark outcome</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="soft" disabled={busy} onClick={() => actions.setStatus(call, "video")}><Video /> Done (Video)</Button>
+            <Button size="sm" variant="soft" disabled={busy} onClick={() => actions.setStatus(call, "audio")}><CircleCheck /> Done (Audio)</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => actions.setStatus(call, "missed")}><CircleSlash /> Not Done / Missed</Button>
+          </div>
+        </div>
+      )}
     </div>
     </div>
   );

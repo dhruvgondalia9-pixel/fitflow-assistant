@@ -36,3 +36,7 @@
 - [x] Deliver the previously requested complete source ZIP, excluding credentials, dependencies and live client data
 
 - [x] Apply Midnight Slate & Emerald, action-first monthly status, and large phone controls; verified real Today/Schedule and message dialog at desktop, 390px and 640px
+
+- [x] Quick video/audio/missed outcomes with Calendar colour sync and missed-message editor; fake-call interaction tests pass, no live Calendar events changed in verification
+- [x] Collapsible morning brief and manual per-call reminder queue; real screen and fake-message queue checked, no client messages sent in verification
+- [x] Monthly client coverage filters, status, booking and nudges; real desktop and 390px phone screens checked

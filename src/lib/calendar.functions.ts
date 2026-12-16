@@ -26,6 +26,7 @@ import {
   type CallType,
   istMonthRange,
   monthlyCallCounts,
+  callOutcomePatch,
 } from "./coach-rules";
 
 export type CallDTO = {
@@ -234,30 +235,14 @@ export const getMissedCalls = createServerFn({ method: "POST" })
 export const setCallStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ eventId: z.string().min(1).max(300), status: z.enum(["missed", "done", "clear"]) }).parse(d),
+    z.object({ eventId: z.string().min(1).max(300), status: z.enum(["missed", "done", "clear", "video", "audio"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await requireCoach(context);
     const enc = encodeURIComponent;
     const event = await calendarFetch<GEvent>(`/calendars/primary/events/${enc(data.eventId)}`);
     const priv = event.extendedProperties?.private ?? {};
-    const wasMissed = event.colorId === MISSED_COLOR_ID;
-    const restoredColor = priv["prevColorId"] || null;
-
-    let body: Record<string, unknown>;
-    if (data.status === "missed") {
-      body = {
-        colorId: MISSED_COLOR_ID,
-        extendedProperties: {
-          private: { callStatus: "missed", prevColorId: wasMissed ? (priv["prevColorId"] ?? "") : (event.colorId ?? "") },
-        },
-      };
-    } else {
-      body = {
-        ...(wasMissed ? { colorId: restoredColor } : {}),
-        extendedProperties: { private: { callStatus: data.status === "done" ? "done" : "" } },
-      };
-    }
+    const body = callOutcomePatch(data.status, event.colorId ?? null, priv);
     const updated = await calendarFetch<GEvent>(`/calendars/primary/events/${enc(data.eventId)}`, {
       method: "PATCH",
       body,
@@ -271,7 +256,7 @@ export const setCallStatus = createServerFn({ method: "POST" })
         client_id: call.clientId,
         call_type: call.type,
         client_name: call.clientName,
-        action: data.status === "clear" ? "cleared" : data.status,
+        action: data.status === "clear" ? "cleared" : data.status === "missed" ? "missed" : "done",
         call_start: call.start,
       });
       if (error) console.error("call_activity insert failed", error.message);

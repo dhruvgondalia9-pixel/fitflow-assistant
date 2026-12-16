@@ -51,3 +51,7 @@ use the editor.
 - Monthly coverage is derived from fully paginated Calendar occurrences through authenticated `getMonthlyCallCounts` and pure `monthlyCallCounts`; call cards share one query invalidated after status/reschedule actions. Why: Calendar remains authoritative and totals must never use a partial page or stale stored counter.
 
 - Theme colors and touch sizing live in semantic tokens and shared button styles in src/styles.css; monthly coverage presentation stays in MonthlyCallProgress without changing Calendar count rules. Why: the dark design and mobile controls stay consistent without altering coaching behaviour.
+
+- Quick outcomes use the shared callOutcomePatch and authenticated setCallStatus mutation; activity stores done/missed, not new action types. Why: Calendar colours remain authoritative without schema changes.
+- MorningBrief reuses call actions and message_log; queue progress means WhatsApp opened, never confirmed delivery. Why: tap-to-send cannot verify delivery.
+- Monthly client filters use URL search and the shared monthly counts query. Why: back navigation retains filters and no second counter can drift.

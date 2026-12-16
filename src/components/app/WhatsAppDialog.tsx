@@ -54,17 +54,19 @@ export function WhatsAppDialog({
     }
     const outgoing = toggleLinkInText(text, draft.link ?? "", withLink);
     openWhatsApp(digits, outgoing);
-    await logMessage({
+    try { await logMessage({
       clientId: draft.clientId,
       eventId: draft.eventId,
       kind: draft.kind,
       body: outgoing,
       phoneUsed: digits,
       previousPhone: draft.phone,
-    });
+      requireSaved: true,
+    }); } catch (e) { toast.error((e as Error).message); return; }
     queryClient.invalidateQueries({ queryKey: ["clients"] });
     queryClient.invalidateQueries({ queryKey: ["calls"] });
     queryClient.invalidateQueries({ queryKey: ["missed"] });
+    queryClient.invalidateQueries({ queryKey: ["unr-log"] });
     toast.success(`WhatsApp opened for ${draft.clientName} — tap send there`);
     onSent?.();
     onClose();
