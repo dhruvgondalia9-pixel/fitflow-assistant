@@ -128,7 +128,11 @@ function AttentionPage() {
 
   return (
     <div>
-      <PageHeader eyebrow={`${flagged.length} clients`} title="Needs attention" />
+      <PageHeader eyebrow={`${flagged.length} clients`} title="Needs attention">
+        <Button asChild variant="outline" size="sm">
+          <Link to="/unr">UNR follow-ups</Link>
+        </Button>
+      </PageHeader>
       <div className="mb-4 flex flex-col gap-3">
         <Input
           placeholder="Search name or EHR ID…"

@@ -40,3 +40,4 @@
 - [x] Quick video/audio/missed outcomes with Calendar colour sync and missed-message editor; fake-call interaction tests pass, no live Calendar events changed in verification
 - [x] Collapsible morning brief and manual per-call reminder queue; real screen and fake-message queue checked, no client messages sent in verification
 - [x] Monthly client coverage filters, status, booking and nudges; real desktop and 390px phone screens checked
+- [x] Mobile bottom menu shows Needs attention in place of UNR; UNR stays in the desktop menu and behind a link on the Needs attention page

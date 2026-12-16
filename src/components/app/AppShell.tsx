@@ -7,15 +7,15 @@ import { Button } from "@/components/ui/button";
 
 const NAV = [
   { to: "/today", label: "Today", icon: Sun },
-  { to: "/unr", label: "UNR clients", icon: UserRoundCheck },
+  { to: "/attention", label: "Needs attention", short: "Attention", icon: AlertTriangle },
   { to: "/book", label: "Book call", icon: CalendarPlus },
   { to: "/schedule", label: "Schedule", icon: CalendarDays },
   { to: "/reschedule", label: "To reschedule", icon: CircleSlash, desktopOnly: true },
-  { to: "/attention", label: "Needs attention", icon: AlertTriangle, desktopOnly: true },
+  { to: "/unr", label: "UNR clients", icon: UserRoundCheck, desktopOnly: true },
   { to: "/clients", label: "Clients", icon: Users },
   { to: "/broadcast", label: "Bulk message", icon: Megaphone },
   { to: "/settings", label: "Settings", icon: Settings },
-] as { to: "/today" | "/unr" | "/book" | "/schedule" | "/reschedule" | "/attention" | "/clients" | "/broadcast" | "/settings"; label: string; icon: typeof Sun; desktopOnly?: boolean }[];
+] as { to: "/today" | "/unr" | "/book" | "/schedule" | "/reschedule" | "/attention" | "/clients" | "/broadcast" | "/settings"; label: string; short?: string; icon: typeof Sun; desktopOnly?: boolean }[];
 
 export function AppShell() {
   const queryClient = useQueryClient();
@@ -95,7 +95,7 @@ export function AppShell() {
             activeProps={{ className: "!text-sidebar-primary" }}
           >
             <item.icon className="size-5" />
-            {item.label.split(" ")[0]}
+            {item.short ?? item.label.split(" ")[0]}
           </Link>
         ))}
       </nav>
