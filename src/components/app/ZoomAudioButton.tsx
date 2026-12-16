@@ -5,7 +5,7 @@ import { normalizePhone, zoomPhoneLink } from "@/lib/coach-rules";
 
 export function ZoomAudioButton({ phone, name }: { phone: string | null; name: string }) {
   const link = zoomPhoneLink(phone);
-  return <Button variant="ghost" size="icon" disabled={!link} aria-label={`Zoom audio call for ${name}`} title={link ? "Zoom audio call · requires Zoom Phone; Android copies the number" : "Add the client's phone number first"} onClick={async () => {
+  return <Button variant="soft" size="icon" className="border border-border" disabled={!link} aria-label={`Zoom audio call for ${name}`} title={link ? "Zoom audio call · requires Zoom Phone; Android copies the number" : "Add the client's phone number first"} onClick={async () => {
     if (!link) return;
     if (/Android/i.test(navigator.userAgent)) {
       try {

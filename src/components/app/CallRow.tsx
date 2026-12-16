@@ -56,7 +56,8 @@ export function CallRow({ call, actions, showDate = false, focused = false }: { 
       className={cn(
         "surface-card relative grid grid-cols-1 gap-3 overflow-hidden p-4 @2xl:grid-cols-[15rem_minmax(0,1fr)] @2xl:items-center",
         status === "missed" && "border-missed bg-missed/15",
-        status === "done" && "opacity-70",
+        status === "done" && "opacity-90",
+        focused && "call-focus",
         status !== "done" && "animate-rise",
       )}
     >
@@ -71,7 +72,7 @@ export function CallRow({ call, actions, showDate = false, focused = false }: { 
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="break-words font-semibold">{call.clientName}</p>
+          <p className="break-words text-lg font-semibold">{call.clientName}</p>
           {status === "missed" && <Badge variant="missed">Not done · needs new slot</Badge>}
           {status === "live" && (
             <Badge variant="success" className="gap-1.5">
@@ -90,7 +91,7 @@ export function CallRow({ call, actions, showDate = false, focused = false }: { 
       <div className="flex flex-wrap items-center gap-2 @2xl:col-span-2">
         <ZoomAudioButton phone={call.clientPhone} name={call.clientName} />
         {call.link && status !== "missed" && (
-          <Button asChild variant="ghost" size="icon" aria-label="Open Zoom">
+          <Button asChild variant="soft" size="icon" className="border border-border" aria-label="Open Zoom">
             <a href={call.link} target="_blank" rel="noreferrer">
               <Video />
             </a>
@@ -110,12 +111,12 @@ export function CallRow({ call, actions, showDate = false, focused = false }: { 
           </Button>
         )}
         {(
-          <label className="flex cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-muted-foreground">
-            <Checkbox checked={addLink} disabled={!canAddLink} onCheckedChange={(v) => setAddLink(v === true)} aria-label="Add Zoom link" /> Add link
+          <label className="zoom-link-toggle">
+            <Checkbox checked={addLink} disabled={!canAddLink} onCheckedChange={(v) => setAddLink(v === true)} aria-label="Add Zoom link" /> Add Zoom link
           </label>
         )}
         {suggestions.map((k) => (
-          <Button key={k} variant={sent(k) ? "outline" : "whatsapp"} size="sm" onClick={() => { void actions.sendNow(call, k, addLink); setAddLink(false); }}>
+          <Button key={k} className="max-sm:grow max-sm:px-4" variant={sent(k) ? "outline" : "whatsapp"} size="sm" onClick={() => { void actions.sendNow(call, k, addLink); setAddLink(false); }}>
             {sent(k) ? <Check /> : <MessageCircle />}
             {TEMPLATE_LABELS[k]}
           </Button>

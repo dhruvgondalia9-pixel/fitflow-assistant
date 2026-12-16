@@ -34,3 +34,5 @@
 - [x] Show current-month completed video/audio call totals and remaining calls beside booked calls; verified colour, IST month, three-call goal, real calendar and mobile layout
 
 - [x] Deliver the previously requested complete source ZIP, excluding credentials, dependencies and live client data
+
+- [x] Apply Midnight Slate & Emerald, action-first monthly status, and large phone controls; verified real Today/Schedule and message dialog at desktop, 390px and 640px

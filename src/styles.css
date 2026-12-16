@@ -10,8 +10,8 @@
 
 /*
  * Elevate Coach Desk design system.
- * Direction: "training notebook" — warm paper background, deep forest ink,
- * electric lime as the action/energy color, Bricolage Grotesque display type.
+ * Direction: Midnight Slate & Emerald — focused dark surfaces, sports emerald
+ * actions, clear mobile typography, Bricolage Grotesque display type.
  */
 
 @theme inline {
@@ -70,9 +70,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --shadow-card: 0 1px 0 oklch(0.2 0.03 160 / 6%), 0 8px 24px -12px oklch(0.2 0.03 160 / 18%);
-  --shadow-lift: 0 2px 0 oklch(0.2 0.03 160 / 8%), 0 18px 40px -18px oklch(0.2 0.03 160 / 35%);
-  --shadow-glow: 0 0 0 4px oklch(0.9 0.19 125 / 35%);
+  --shadow-card: 0 2px 4px oklch(0 0 0 / 12%), 0 12px 32px -16px oklch(0 0 0 / 50%);
+  --shadow-lift: 0 18px 40px -18px oklch(0 0 0 / 65%);
+  --shadow-glow: 0 0 0 3px oklch(0.696 0.17 162 / 16%), 0 8px 32px -12px oklch(0.696 0.17 162 / 30%);
 
   --animate-rise: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-pulse-dot: pulse-dot 1.8s ease-in-out infinite;
@@ -87,97 +87,52 @@
   50% { opacity: 0.45; transform: scale(0.8); }
 }
 
-:root {
+:root, .dark {
+  color-scheme: dark;
   --radius: 0.875rem;
-  --background: oklch(0.975 0.009 95);
-  --foreground: oklch(0.2 0.03 160);
-  --card: oklch(0.995 0.004 95);
-  --card-foreground: oklch(0.2 0.03 160);
-  --popover: oklch(0.995 0.004 95);
-  --popover-foreground: oklch(0.2 0.03 160);
-  --primary: oklch(0.3 0.06 160);
-  --primary-foreground: oklch(0.97 0.02 120);
-  --secondary: oklch(0.94 0.02 115);
-  --secondary-foreground: oklch(0.25 0.04 160);
-  --muted: oklch(0.945 0.012 100);
-  --muted-foreground: oklch(0.5 0.025 150);
-  --accent: oklch(0.9 0.19 125);
-  --accent-foreground: oklch(0.22 0.05 150);
-  --destructive: oklch(0.62 0.19 30);
-  --destructive-foreground: oklch(0.98 0.01 30);
-  --success: oklch(0.6 0.14 155);
-  --success-foreground: oklch(0.98 0.01 155);
-  --warning: oklch(0.8 0.15 75);
-  --warning-foreground: oklch(0.28 0.06 60);
-  --whatsapp: oklch(0.66 0.17 150);
-  --whatsapp-foreground: oklch(0.99 0.01 150);
-  --call-ob: oklch(0.68 0.16 40);
-  --call-demo: oklch(0.62 0.13 250);
-  --call-weekly: oklch(0.62 0.14 155);
-  --missed: oklch(0.9 0.16 98);
-  --missed-foreground: oklch(0.32 0.07 80);
-  --border: oklch(0.9 0.015 100);
-  --input: oklch(0.88 0.018 100);
-  --ring: oklch(0.55 0.12 140);
-  --chart-1: oklch(0.68 0.16 40);
-  --chart-2: oklch(0.62 0.13 250);
-  --chart-3: oklch(0.62 0.14 155);
-  --chart-4: oklch(0.9 0.19 125);
-  --chart-5: oklch(0.8 0.15 75);
-  --sidebar: oklch(0.24 0.045 160);
-  --sidebar-foreground: oklch(0.92 0.02 120);
-  --sidebar-primary: oklch(0.9 0.19 125);
-  --sidebar-primary-foreground: oklch(0.22 0.05 150);
-  --sidebar-accent: oklch(0.3 0.05 160);
-  --sidebar-accent-foreground: oklch(0.97 0.02 120);
-  --sidebar-border: oklch(0.32 0.04 160);
-  --sidebar-ring: oklch(0.9 0.19 125);
-}
-
-.dark {
-  --background: oklch(0.18 0.025 160);
-  --foreground: oklch(0.95 0.015 110);
-  --card: oklch(0.22 0.03 160);
-  --card-foreground: oklch(0.95 0.015 110);
-  --popover: oklch(0.22 0.03 160);
-  --popover-foreground: oklch(0.95 0.015 110);
-  --primary: oklch(0.9 0.19 125);
-  --primary-foreground: oklch(0.22 0.05 150);
-  --secondary: oklch(0.28 0.035 160);
-  --secondary-foreground: oklch(0.95 0.015 110);
-  --muted: oklch(0.27 0.03 160);
-  --muted-foreground: oklch(0.72 0.03 130);
-  --accent: oklch(0.9 0.19 125);
-  --accent-foreground: oklch(0.22 0.05 150);
-  --destructive: oklch(0.68 0.18 30);
-  --destructive-foreground: oklch(0.98 0.01 30);
-  --success: oklch(0.68 0.14 155);
-  --success-foreground: oklch(0.15 0.02 155);
-  --warning: oklch(0.8 0.15 75);
-  --warning-foreground: oklch(0.25 0.06 60);
-  --whatsapp: oklch(0.68 0.17 150);
-  --whatsapp-foreground: oklch(0.15 0.02 150);
-  --call-ob: oklch(0.72 0.16 40);
-  --call-demo: oklch(0.7 0.13 250);
-  --call-weekly: oklch(0.7 0.14 155);
+  --background: oklch(0.17 0.024 265);
+  --foreground: oklch(0.97 0.007 248);
+  --card: oklch(0.245 0.032 262);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.28 0.036 260);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.696 0.17 162);
+  --primary-foreground: oklch(0.18 0.035 165);
+  --secondary: oklch(0.31 0.038 260);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.28 0.033 260);
+  --muted-foreground: oklch(0.75 0.025 255);
+  --accent: var(--primary);
+  --accent-foreground: var(--primary-foreground);
+  --destructive: oklch(0.72 0.17 25);
+  --destructive-foreground: oklch(0.18 0.03 25);
+  --success: var(--primary);
+  --success-foreground: var(--primary-foreground);
+  --warning: oklch(0.83 0.16 85);
+  --warning-foreground: oklch(0.9 0.12 85);
+  --whatsapp: oklch(0.757 0.208 149);
+  --whatsapp-foreground: oklch(0.18 0.035 150);
+  --call-ob: oklch(0.76 0.15 50);
+  --call-demo: oklch(0.74 0.12 250);
+  --call-weekly: var(--primary);
   --missed: oklch(0.85 0.16 98);
-  --missed-foreground: oklch(0.25 0.06 80);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.9 0.19 125);
-  --chart-1: oklch(0.72 0.16 40);
-  --chart-2: oklch(0.7 0.13 250);
-  --chart-3: oklch(0.7 0.14 155);
-  --chart-4: oklch(0.9 0.19 125);
-  --chart-5: oklch(0.8 0.15 75);
-  --sidebar: oklch(0.15 0.02 160);
-  --sidebar-foreground: oklch(0.92 0.02 120);
-  --sidebar-primary: oklch(0.9 0.19 125);
-  --sidebar-primary-foreground: oklch(0.22 0.05 150);
-  --sidebar-accent: oklch(0.24 0.03 160);
-  --sidebar-accent-foreground: oklch(0.97 0.02 120);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.9 0.19 125);
+  --missed-foreground: oklch(0.93 0.09 98);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: var(--primary);
+  --chart-1: var(--call-ob);
+  --chart-2: var(--call-demo);
+  --chart-3: var(--primary);
+  --chart-4: var(--warning);
+  --chart-5: oklch(0.72 0.13 300);
+  --sidebar: oklch(0.2 0.028 265);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.28 0.033 260);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--primary);
 }
 
 @layer base {
@@ -201,8 +156,8 @@
 @layer components {
   .paper-grid {
     background-image:
-      linear-gradient(to right, oklch(0.2 0.03 160 / 4%) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(0.2 0.03 160 / 4%) 1px, transparent 1px);
+      linear-gradient(to right, oklch(1 0 0 / 3%) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(1 0 0 / 3%) 1px, transparent 1px);
     background-size: 28px 28px;
   }
   .surface-card {
@@ -210,6 +165,24 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-card);
+  }
+  .call-focus {
+    border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+    box-shadow: var(--shadow-glow);
+    background-image: linear-gradient(120deg, color-mix(in oklab, var(--primary) 7%, transparent), transparent 65%);
+  }
+  .zoom-link-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 44px;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
   }
   .eyebrow {
     font-size: 0.7rem;
@@ -229,4 +202,17 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+@media (max-width: 640px) {
+  button:not([role="checkbox"]):not([role="switch"]), [data-slot="button"] {
+    min-height: 44px;
+    font-size: 0.875rem;
+  }
+  [data-slot="button"][data-size="icon"] { min-width: 44px; }
+  [role="tab"], [role="combobox"], [role="menuitem"], input:not([type="checkbox"]), select { min-height: 44px; }
+  .zoom-link-toggle [role="checkbox"] { width: 20px; height: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

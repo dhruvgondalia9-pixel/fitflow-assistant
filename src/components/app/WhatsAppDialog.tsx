@@ -87,7 +87,7 @@ export function WhatsAppDialog({
             <Textarea id="wa-text" value={text} onChange={(e) => setText(e.target.value)} rows={10} className="font-sans text-sm" />
           </div>
           <>
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+            <label className="zoom-link-toggle">
               <Checkbox
                 checked={withLink}
                 disabled={!draft?.link}

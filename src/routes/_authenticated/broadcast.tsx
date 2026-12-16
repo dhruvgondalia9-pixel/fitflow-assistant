@@ -140,7 +140,7 @@ function BroadcastPage() {
               </span>
             </div>
             <p className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/60 p-3 text-sm">{textFor(current)}</p>
-            <label className="flex items-center gap-2 text-sm font-medium">
+            <label className="zoom-link-toggle">
               <Checkbox checked={addLink} disabled={!settings?.defaultZoomLink} onCheckedChange={(v) => setAddLink(v === true)} /> Add Zoom link
             </label>
             <div className="flex flex-wrap gap-2">
@@ -260,7 +260,7 @@ function BroadcastPage() {
             </div>
           )}
           {(
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+            <label className="zoom-link-toggle">
               <Checkbox checked={addLink} disabled={!settings?.defaultZoomLink} onCheckedChange={(v) => setAddLink(v === true)} /> Add Zoom link
             </label>
           )}
