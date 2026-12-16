@@ -87,10 +87,10 @@ describe("workout queue rotation", () => {
   it("alternates variants and hides a task only after its history is saved", async () => {
     mount(<TextTasks tasks={[{ eventId: "text-1", kind: "workout_reminder", title: "Text fixture", start: call.start, clientId: call.clientId, clientName: "First Fixture", clientPhone: call.clientPhone, sent: false }, { eventId: "text-2", kind: "workout_reminder", title: "Text fixture", start: call.start, clientId: call.clientId, clientName: "Second Fixture", clientPhone: call.clientPhone, sent: false }]} />);
     await screen.findByText("Texts to send today · 2");
-    fireEvent.click(screen.getAllByRole("button", { name: "Send", exact: true })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Send$/ })[0]!);
     await screen.findByText("Texts to send today · 1");
     expect(mocks.open.mock.calls[0]?.[1]).toMatch(/^Hey First!/);
-    fireEvent.click(screen.getByRole("button", { name: "Send", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Send$/ }));
     await waitFor(() => expect(screen.queryByText(/Texts to send today/)).not.toBeInTheDocument());
     expect(mocks.open.mock.calls[1]?.[1]).toMatch(/^Hi Second!/);
     expect(mocks.log).toHaveBeenCalledTimes(2);

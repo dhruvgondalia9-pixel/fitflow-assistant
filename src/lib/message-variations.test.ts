@@ -19,6 +19,13 @@ describe("message variation rules", () => {
     const text = messageVariation("Hi Asha! Please check exercise 4, do 12 reps, and call tomorrow at 3:30 PM.", "custom", "Asha Patel", "professional", 1);
     expect(text).toContain("exercise 4, do 12 reps, and call tomorrow at 3:30 PM."); expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
   });
+  it("preserves short-reminder minutes and call type across all variations", () => {
+    for (let variation = 0; variation < 4; variation++) {
+      const text = buildMessage("reminder10", settings, { ...opts, variation });
+      expect(text).toContain("weekly call starts in 10 minutes");
+      expect(text).not.toContain("we have a call today,");
+    }
+  });
   it("wraps the dice to the first variation", () => {
     expect(messageVariation("We have a call today.", "reminder", "Asha", "friendly", 4)).toBe(messageVariation("We have a call today.", "reminder", "Asha", "friendly", 0));
   });
