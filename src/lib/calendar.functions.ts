@@ -24,6 +24,8 @@ import {
   untilBefore,
   type CallStatus,
   type CallType,
+  istMonthRange,
+  monthlyCallCounts,
 } from "./coach-rules";
 
 export type CallDTO = {
@@ -126,6 +128,20 @@ async function loadClients(supabase: Parameters<typeof requireCoach>[0]["supabas
   if (error) throw new Error(error.message);
   return (data ?? []) as ClientRow[];
 }
+
+export const getMonthlyCallCounts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireCoach(context);
+    const now = new Date();
+    const range = istMonthRange(now);
+    const [events, clients] = await Promise.all([
+      listEvents(range.from, range.to, 20, true),
+      loadClients(context.supabase),
+    ]);
+    const calls = events.map((event) => toCall(event, clients)).filter((call): call is NonNullable<typeof call> => !!call);
+    return { month: range.month, counts: monthlyCallCounts(calls, now) };
+  });
 
 export const getCalls = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

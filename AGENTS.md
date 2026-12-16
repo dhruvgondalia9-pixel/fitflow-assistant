@@ -48,3 +48,4 @@ use the editor.
 
 - "Needs attention" flags come from `attentionFlags` in coach-rules (calendar signals via `getAttentionSignals`, 60 days back/forward); snoozes live on `clients.attention_snoozed_until`. Why: flags derive from Calendar, only the snooze is stored.
 - "Text - ..." calendar events become workout reminder/follow-up texts (`parseTextTask` in coach-rules); sent state = a `message_log` row for the event id. Why: Dhruv schedules these in Calendar.
+- Monthly coverage is derived from fully paginated Calendar occurrences through authenticated `getMonthlyCallCounts` and pure `monthlyCallCounts`; call cards share one query invalidated after status/reschedule actions. Why: Calendar remains authoritative and totals must never use a partial page or stale stored counter.

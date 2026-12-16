@@ -20,9 +20,40 @@ import {
   priorityCalls,
   zoomPhoneLink,
   unrOpenedToday,
+  monthlyCallCounts,
+  istMonthRange,
 } from "./coach-rules";
 import { buildMessage } from "./messages";
 import { mapSettings } from "./settings-shape";
+
+describe("monthly three-call coverage", () => {
+  const now = new Date("2026-12-16T14:00:00+05:30");
+  const call = (eventId: string, colorId: string | null, start = "2026-12-05T12:00:00+05:30", end = "2026-12-05T12:15:00+05:30") => ({ eventId, colorId, start, end, clientId: "client", ehrId: "12345" });
+  it("counts completed blue video and sage audio together toward three", () => {
+    expect(monthlyCallCounts([call("video", "9"), call("audio", "2")], now)["client"]).toEqual({ video: 1, audio: 1, total: 2, remaining: 1 });
+  });
+  it("excludes yellow, other colours, current and future calls", () => {
+    expect(monthlyCallCounts([call("yellow", "5"), call("red", "11"), call("live", "9", "2026-12-16T13:55:00+05:30", "2026-12-16T14:10:00+05:30"), call("future", "2", "2026-12-17T12:00:00+05:30", "2026-12-17T12:15:00+05:30")], now)).toEqual({});
+  });
+  it("uses the start's IST calendar month and resets at the month boundary", () => {
+    const boundary = call("december", "9", "2026-11-30T18:30:00Z", "2026-11-30T18:45:00Z");
+    const november = call("november", "9", "2026-11-30T18:00:00Z", "2026-11-30T18:15:00Z");
+    expect(monthlyCallCounts([boundary, november], now)["client"]?.total).toBe(1);
+    expect(monthlyCallCounts([boundary], new Date("2027-01-01T00:00:00+05:30"))).toEqual({});
+    expect(istMonthRange(now)).toEqual({ month: "2026-12", from: "2026-12-01T00:00:00+05:30", to: "2027-01-01T00:00:00+05:30" });
+  });
+  it("counts each occurrence once, shows actual totals beyond three and separates clients", () => {
+    const first = call("1", "9");
+    expect(monthlyCallCounts([first, first, call("2", "2"), call("3", "9"), call("4", "2"), { ...call("5", "9"), clientId: "other" }], now)).toEqual({ client: { video: 2, audio: 2, total: 4, remaining: 0 }, other: { video: 1, audio: 0, total: 1, remaining: 2 } });
+  });
+  it("counts default-colour video calls unless explicitly disabled", () => {
+    expect(monthlyCallCounts([call("default", null)], now)["client"]?.video).toBe(1);
+    expect(monthlyCallCounts([call("default", null)], now, false)).toEqual({});
+  });
+  it("can match by EHR when the client is not imported and rejects invalid end times", () => {
+    expect(monthlyCallCounts([{ ...call("ehr", "9"), clientId: null }, call("invalid", "9", undefined, "invalid")], now)["ehr:12345"]?.total).toBe(1);
+  });
+});
 
 describe("current and next call", () => {
   const now = new Date("2026-12-04T12:02:00+05:30");

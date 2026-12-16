@@ -54,7 +54,7 @@ export async function calendarFetch<T>(
   return (await res.json()) as T;
 }
 
-export async function listEvents(timeMin: string, timeMax: string, maxPages = 6) {
+export async function listEvents(timeMin: string, timeMax: string, maxPages = 6, requireComplete = false) {
   const items: GEvent[] = [];
   let pageToken: string | undefined;
   for (let i = 0; i < maxPages; i++) {
@@ -74,6 +74,7 @@ export async function listEvents(timeMin: string, timeMax: string, maxPages = 6)
     items.push(...(page.items ?? []));
     if (!page.nextPageToken) break;
     pageToken = page.nextPageToken;
+    if (requireComplete && i === maxPages - 1) throw new Error("Calendar has too many events to calculate complete monthly totals. Try again later.");
   }
   return items.filter((e) => e.status !== "cancelled");
 }

@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import type { CallActionsApi } from "./CallActions";
 import { CallTypeBadge } from "./CallTypeBadge";
 import { ZoomAudioButton } from "./ZoomAudioButton";
+import { MonthlyCallProgress } from "./MonthlyCallProgress";
 
 const MENU_MESSAGES: TemplateKey[] = [...CALL_TEMPLATES, "workout"];
 
@@ -84,6 +85,7 @@ export function CallRow({ call, actions, showDate = false, focused = false }: { 
           {!call.clientPhone && <span className="ml-2 text-warning-foreground">· no WhatsApp number saved</span>}
           {!call.link && <span className="ml-2 text-destructive">· no Zoom link yet</span>}
         </p>
+        <MonthlyCallProgress clientId={call.clientId} ehrId={call.ehrId} />
       </div>
       <div className="flex flex-wrap items-center gap-2 @2xl:col-span-2">
         <ZoomAudioButton phone={call.clientPhone} name={call.clientName} />

@@ -428,6 +428,46 @@ export function extractMeetingLink(event: {
 /** Google Calendar colour "Banana" — Dhruv paints calls that didn't happen this colour. */
 export const MISSED_COLOR_ID = "5";
 
+export const MONTHLY_CALL_GOAL = 3;
+export const VIDEO_COLOR_ID = "9";
+export const AUDIO_COLOR_ID = "2";
+
+export function istMonthRange(now: Date = new Date()) {
+  const month = istDateKey(now).slice(0, 7);
+  const first = new Date(`${month}-01T00:00:00Z`);
+  first.setUTCMonth(first.getUTCMonth() + 1);
+  return { month, from: toIstIso(`${month}-01`, "00:00"), to: toIstIso(first.toISOString().slice(0, 10), "00:00") };
+}
+
+export type MonthlyCallCount = { video: number; audio: number; total: number; remaining: number };
+
+/** Count individual ended occurrences, never text tasks, live or yellow calls. */
+export function monthlyCallCounts(
+  calls: { eventId: string; clientId: string | null; ehrId: string; start: string; end: string; colorId: string | null }[],
+  now: Date = new Date(),
+  countDefaultVideo = true,
+) {
+  const { month } = istMonthRange(now);
+  const counts: Record<string, MonthlyCallCount> = {};
+  const seen = new Set<string>();
+  for (const call of calls) {
+    const key = call.clientId ?? (call.ehrId ? `ehr:${call.ehrId}` : null);
+    const ended = new Date(call.end).getTime();
+    if (!key || seen.has(call.eventId) || istDateKey(call.start).slice(0, 7) !== month || !Number.isFinite(ended) || ended > now.getTime()) continue;
+    const audio = call.colorId === AUDIO_COLOR_ID;
+    const video = call.colorId === VIDEO_COLOR_ID || (countDefaultVideo && !call.colorId);
+    if (!audio && !video) continue;
+    seen.add(call.eventId);
+    const count = counts[key] ?? { video: 0, audio: 0, total: 0, remaining: MONTHLY_CALL_GOAL };
+    if (audio) count.audio += 1;
+    else count.video += 1;
+    count.total += 1;
+    count.remaining = Math.max(0, MONTHLY_CALL_GOAL - count.total);
+    counts[key] = count;
+  }
+  return counts;
+}
+
 export type CallStatus = "upcoming" | "live" | "done" | "missed";
 
 /**

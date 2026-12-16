@@ -13,7 +13,7 @@ import { Progress } from "@/components/ui/progress";
 import type { CallDTO } from "@/lib/calendar.functions";
 import { DEFAULT_HOURS, addDaysKey, callStatus, formatDateKey, formatTime12, istDateKey, priorityCalls, summarizeDay } from "@/lib/coach-rules";
 import { activityQuery, settingsQuery } from "@/lib/queries";
-import { useCalls, useMissedCalls } from "@/lib/use-calls";
+import { useCalls, useMissedCalls, useMonthlyCallCounts } from "@/lib/use-calls";
 
 export const Route = createFileRoute("/_authenticated/today")({
   head: () => ({
@@ -48,6 +48,7 @@ function TodayPage() {
   const { data: settings } = useQuery(settingsQuery);
   const { data, isLoading, error, refetch, isFetching } = useCalls(today, 2);
   const { data: missedData } = useMissedCalls();
+  const monthly = useMonthlyCallCounts();
   const { data: activity = [] } = useQuery(activityQuery(today));
   const actions = useCallActions();
 
@@ -68,7 +69,7 @@ function TodayPage() {
   return (
     <div>
       <PageHeader eyebrow={formatDateKey(today)} title={`${greeting()}, ${settings?.coachFirstName ?? "coach"}`}>
-        <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+        <Button variant="outline" size="sm" onClick={() => { void refetch(); void monthly.refetch(); }} disabled={isFetching}>
           <RefreshCw className={isFetching ? "animate-spin" : ""} /> Refresh
         </Button>
         <Button asChild variant="energy" size="sm">
@@ -86,6 +87,10 @@ function TodayPage() {
           </div>
         ))}
       </section>
+
+      <p className="mb-4 text-sm text-muted-foreground">
+        Monthly goal: 3 completed calls per client. Prioritize clients below 3; blue/default video and sage audio calls count after they end. Yellow calls don't count.
+      </p>
 
       <TextTasks tasks={(data?.texts ?? []).filter((t) => istDateKey(t.start) === today)} />
 

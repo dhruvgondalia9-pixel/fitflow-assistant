@@ -22,6 +22,7 @@ export function useCallActions() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   function refresh() {
+    queryClient.invalidateQueries({ queryKey: ["monthly-calls"] });
     queryClient.invalidateQueries({ queryKey: ["calls"] });
     queryClient.invalidateQueries({ queryKey: ["missed"] });
     queryClient.invalidateQueries({ queryKey: ["activity"] });
@@ -100,6 +101,7 @@ export function useCallActions() {
         onClose={() => setMoving(null)}
         onDone={(call, result) => {
           setMoving(null);
+          queryClient.invalidateQueries({ queryKey: ["monthly-calls"] });
           queryClient.invalidateQueries({ queryKey: ["missed"] });
           queryClient.invalidateQueries({ queryKey: ["activity"] });
           if (!settings) return;
