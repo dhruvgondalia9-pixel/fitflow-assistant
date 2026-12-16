@@ -52,6 +52,7 @@
   --color-call-weekly: var(--call-weekly);
   --color-missed: var(--missed);
   --color-missed-foreground: var(--missed-foreground);
+  --color-missed-ink: var(--missed-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -117,6 +118,8 @@
   --call-weekly: var(--primary);
   --missed: oklch(0.85 0.16 98);
   --missed-foreground: oklch(0.93 0.09 98);
+  /* Dark ink for text sitting on a solid yellow fill (badges, timeline blocks). */
+  --missed-ink: oklch(0.26 0.06 90);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 16%);
   --ring: var(--primary);

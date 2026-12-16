@@ -166,7 +166,7 @@ export function DayTimeline({
                   className={cn(
                     "absolute overflow-hidden rounded-md border-l-4 px-2 text-left shadow-sm transition-transform hover:z-10 hover:scale-[1.01]",
                     compact ? "flex items-center gap-1.5 py-0" : "py-1",
-                    c.status === "missed" ? "missed-stripes border-missed-foreground/60 text-missed-foreground" : TYPE_STYLE[c.type],
+                    c.status === "missed" ? "missed-stripes border-missed-ink/50 text-missed-ink" : TYPE_STYLE[c.type],
                     c.status === "done" && "opacity-55",
                     c.status === "live" && "ring-2 ring-accent",
                   )}
@@ -174,7 +174,7 @@ export function DayTimeline({
                   title={`${c.clientName} · ${formatTime12(c.start)}`}
                 >
                   <span className={cn("block truncate text-xs font-bold", compact && "shrink")}>{c.clientName}</span>
-                  <span className="block truncate text-[10px] font-medium opacity-80">
+                  <span className={cn("block truncate text-[10px] font-medium", c.status === "missed" ? "opacity-100" : "opacity-80")}>
                     {formatTime12(c.start)} · {CALL_TYPES[c.type].short}
                     {c.status === "missed" ? " · not done" : ""}
                   </span>
