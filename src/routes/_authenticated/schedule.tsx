@@ -1,25 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { CalendarDays, List, Loader2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, List, Loader2 } from "lucide-react";
 import { CallRow } from "@/components/app/CallRow";
 import { DayTimeline } from "@/components/app/DayTimeline";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { useCallActions } from "@/components/app/CallActions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { OtherEventDTO } from "@/lib/calendar.functions";
 import { DEFAULT_HOURS, addDaysKey, formatDateKey, formatTime12, istDateKey } from "@/lib/coach-rules";
 import { settingsQuery } from "@/lib/queries";
 import { useCalls } from "@/lib/use-calls";
-import { cn } from "@/lib/utils";
+import { scheduleDate } from "@/lib/schedule-date";
 
 export const Route = createFileRoute("/_authenticated/schedule")({
+  validateSearch: (s: Record<string, unknown>): { date?: string; view?: string } => ({
+    ...(typeof s["date"] === "string" ? { date: s["date"] } : {}),
+    ...(typeof s["view"] === "string" ? { view: s["view"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Schedule — Elevate Coach Desk" },
-      { name: "description", content: "Your client calls and other calendar events for the next 7 days." },
+      { name: "description", content: "Browse client calls and calendar events by date, including previous days." },
       { property: "og:title", content: "Schedule — Elevate Coach Desk" },
-      { property: "og:description", content: "Your client calls and other calendar events for the next 7 days." },
+      { property: "og:description", content: "Browse client calls and calendar events by date, including previous days." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -34,25 +38,45 @@ function onDay(o: OtherEventDTO, d: string) {
 
 function SchedulePage() {
   const today = istDateKey();
-  const { data, isLoading, error } = useCalls(today, 7);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const picked = scheduleDate(search.date, today);
+  const view = search.view === "day" ? "day" : "list";
+  const setPicked = (date: string) => void navigate({ search: (prev) => ({ ...prev, date }), resetScroll: false });
+  const setView = (nextView: "list" | "day") => void navigate({ search: (prev) => ({ ...prev, view: nextView }), resetScroll: false });
+  const { data, isLoading, error } = useCalls(picked, view === "day" ? 1 : 7);
   const { data: settings } = useQuery(settingsQuery);
   const actions = useCallActions();
-  const days = Array.from({ length: 7 }, (_, i) => addDaysKey(today, i));
-  const [view, setView] = useState<"list" | "day">("list");
-  const [picked, setPicked] = useState(today);
+  const days = Array.from({ length: 7 }, (_, i) => addDaysKey(picked, i));
+  const dayLabel = (d: string) => d === today ? "Today" : d === addDaysKey(today, 1) ? "Tomorrow" : d === addDaysKey(today, -1) ? "Yesterday" : formatDateKey(d);
 
   return (
     <div>
-      <PageHeader eyebrow="Next 7 days" title="Schedule">
+      <PageHeader eyebrow="Browse your calendar" title="Schedule">
         <div className="flex rounded-lg border border-border bg-card p-0.5">
-          <Button variant={view === "list" ? "default" : "ghost"} size="sm" onClick={() => setView("list")}>
+          <Button aria-pressed={view === "list"} variant={view === "list" ? "default" : "ghost"} size="sm" onClick={() => setView("list")}>
             <List /> List
           </Button>
-          <Button variant={view === "day" ? "default" : "ghost"} size="sm" onClick={() => setView("day")}>
+          <Button aria-pressed={view === "day"} variant={view === "day" ? "default" : "ghost"} size="sm" onClick={() => setView("day")}>
             <CalendarDays /> Day view
           </Button>
         </div>
       </PageHeader>
+      <section aria-label="Calendar date navigation" className="surface-card mb-6 p-4">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 basis-40">
+            <label htmlFor="schedule-date" className="mb-2 block text-sm font-semibold">Choose date</label>
+            <Input id="schedule-date" type="date" value={picked} onChange={(e) => { if (e.target.value) setPicked(e.target.value); }} className="h-11 w-full [color-scheme:dark]" />
+          </div>
+          <Button variant="outline" size="icon" aria-label="Previous day" onClick={() => setPicked(addDaysKey(picked, -1))}><ChevronLeft /></Button>
+          <Button variant="outline" size="icon" aria-label="Next day" onClick={() => setPicked(addDaysKey(picked, 1))}><ChevronRight /></Button>
+          <Button variant="outline" onClick={() => setPicked(today)}>Today</Button>
+        </div>
+        <p role="status" className="mt-3 text-sm text-muted-foreground">
+          {view === "day" ? formatDateKey(picked) : `${formatDateKey(picked)} – ${formatDateKey(addDaysKey(picked, 6))}`} · IST
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{view === "day" ? "Showing the selected day." : "Showing 7 days starting from your selected date."} Choose any past or future date.</p>
+      </section>
       {isLoading ? (
         <div className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Loading your calendar…
@@ -61,25 +85,8 @@ function SchedulePage() {
         <EmptyState title="Couldn't load your calendar">{(error as Error).message}</EmptyState>
       ) : view === "day" ? (
         <div>
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
-            {days.map((d, i) => {
-              const n = (data?.calls ?? []).filter((c) => istDateKey(c.start) === d).length;
-              return (
-                <button
-                  key={d}
-                  onClick={() => setPicked(d)}
-                  className={cn(
-                    "shrink-0 rounded-xl border px-3 py-2 text-left",
-                    picked === d ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/50",
-                  )}
-                >
-                  <span className="block text-xs font-semibold opacity-75">{i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatDateKey(d).split(",")[0]}</span>
-                  <span className="block text-sm font-bold">{formatDateKey(d).split(", ")[1]}</span>
-                  <span className="block text-[11px] opacity-75">{n} calls</span>
-                </button>
-              );
-            })}
-          </div>
+          <h2 className="mb-3 text-lg font-bold">{dayLabel(picked)} · {(data?.calls ?? []).length} calls</h2>
+          {!data?.calls.length && !data?.others.length && <p className="mb-4 text-sm text-muted-foreground">No calendar events on this day.</p>}
           <DayTimeline
             dateKey={picked}
             calls={(data?.calls ?? []).filter((c) => istDateKey(c.start) === picked)}
@@ -93,15 +100,15 @@ function SchedulePage() {
         </div>
       ) : (
         <div className="space-y-10">
-          {days.map((d, i) => {
+          {days.map((d) => {
             const calls = (data?.calls ?? []).filter((c) => istDateKey(c.start) === d);
             const others = (data?.others ?? []).filter((o) => onDay(o, d));
             return (
               <section key={d}>
                 <h2 className="mb-3 flex items-baseline gap-2 text-lg font-bold">
-                  {i === 0 ? "Today" : i === 1 ? "Tomorrow" : formatDateKey(d)}
+                  {dayLabel(d)}
                   <span className="text-sm font-medium text-muted-foreground">
-                    {i < 2 ? formatDateKey(d) + " · " : ""}
+                    {d === today || d === addDaysKey(today, 1) || d === addDaysKey(today, -1) ? formatDateKey(d) + " · " : ""}
                     {calls.length} {calls.length === 1 ? "call" : "calls"}
                   </span>
                 </h2>
