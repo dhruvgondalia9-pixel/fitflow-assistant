@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, CircleSlash, AlertTriangle, CalendarPlus, LogOut, Megaphone, UserRoundCheck, Settings, Sun, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { accessQuery } from "@/lib/queries";

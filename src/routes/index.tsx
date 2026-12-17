@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { ArrowRight, BellRing, CalendarCheck2, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/app/BrandLogo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
