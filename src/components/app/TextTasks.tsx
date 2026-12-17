@@ -5,18 +5,20 @@ import { toast } from "sonner";
 import type { TextTaskDTO } from "@/lib/calendar.functions";
 import { TEMPLATE_LABELS, formatTime12, normalizePhone } from "@/lib/coach-rules";
 import { buildMessage } from "@/lib/messages";
-import { settingsQuery } from "@/lib/queries";
+import { matchesClientSearch } from "@/lib/utils";
+import { clientsQuery, settingsQuery } from "@/lib/queries";
 import { logMessage, openWhatsApp } from "@/lib/whatsapp-send";
 import { Button } from "@/components/ui/button";
 import { WhatsAppDialog, type WhatsAppDraft } from "./WhatsAppDialog";
 
 /** Today's "Text - ..." calendar events that still need a message. Each one disappears once sent. */
-export function TextTasks({ tasks }: { tasks: TextTaskDTO[] }) {
+export function TextTasks({ tasks, search = "" }: { tasks: TextTaskDTO[]; search?: string }) {
   const queryClient = useQueryClient();
   const { data: settings } = useQuery(settingsQuery);
+  const { data: clients = [] } = useQuery(clientsQuery);
   const [done, setDone] = useState<string[]>([]);
   const [draft, setDraft] = useState<WhatsAppDraft | null>(null);
-  const pending = tasks.filter((t) => !t.sent && !done.includes(t.eventId));
+  const pending = tasks.filter((t) => !t.sent && !done.includes(t.eventId) && matchesClientSearch(t.clientName, clients.find((c) => c.id === t.clientId)?.ehr_id, search));
   if (!pending.length || !settings) return null;
 
   const finish = (id: string) => {

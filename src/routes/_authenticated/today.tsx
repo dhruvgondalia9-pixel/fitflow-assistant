@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BellRing, CalendarPlus, CircleSlash, Loader2, RefreshCw } from "lucide-react";
+import { BellRing, CalendarPlus, CircleSlash, Loader2, RefreshCw, Search } from "lucide-react";
 import { CallRow } from "@/components/app/CallRow";
 import { MorningBrief } from "@/components/app/MorningBrief";
 import { TextTasks } from "@/components/app/TextTasks";
@@ -10,13 +10,18 @@ import { DayTimeline } from "@/components/app/DayTimeline";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { useCallActions } from "@/components/app/CallActions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { matchesClientSearch } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 import type { CallDTO } from "@/lib/calendar.functions";
 import { DEFAULT_HOURS, addDaysKey, callStatus, formatDateKey, formatTime12, istDateKey, priorityCalls, summarizeDay } from "@/lib/coach-rules";
-import { activityQuery, settingsQuery } from "@/lib/queries";
+import { activityQuery, clientsQuery, settingsQuery } from "@/lib/queries";
 import { useCalls, useMissedCalls, useMonthlyCallCounts } from "@/lib/use-calls";
 
 export const Route = createFileRoute("/_authenticated/today")({
+  validateSearch: (s: Record<string, unknown>): { q?: string } => (
+    typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}
+  ),
   head: () => ({
     meta: [
       { title: "Today — Elevate Coach Desk" },
@@ -43,6 +48,11 @@ function flash(call: CallDTO) {
 }
 
 function TodayPage() {
+  const { q = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const setSearch = (value: string) => void navigate({ search: value ? { q: value } : {}, replace: true, resetScroll: false });
+  const searching = !!q.trim();
+  const { data: clients = [] } = useQuery(clientsQuery);
   const [now, setNow] = useState(new Date());
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(timer); }, []);
   const today = istDateKey(now);
@@ -66,6 +76,9 @@ function TodayPage() {
   const focus = priorityCalls(calls, now);
   const focused = focus.current ? [{ label: "Current call", call: focus.current }, { label: "Next call", call: focus.next }] : [{ label: "Next call", call: focus.next }, { label: "After that", call: focus.following }];
   const summary = summarizeDay(todays, activity);
+  const visibleCalls = todays.filter((c) => matchesClientSearch(c.clientName, c.ehrId, q));
+  const todayTexts = (data?.texts ?? []).filter((t) => istDateKey(t.start) === today);
+  const matchingTexts = todayTexts.filter((t) => !t.sent && matchesClientSearch(t.clientName, clients.find((c) => c.id === t.clientId)?.ehr_id, q));
 
   return (
     <div>
@@ -80,24 +93,34 @@ function TodayPage() {
         </Button>
       </PageHeader>
 
-      <MorningBrief calls={todays} texts={(data?.texts ?? []).filter((t) => istDateKey(t.start) === today)} counts={monthly.isError ? undefined : monthly.data?.counts} loading={isLoading || !!error} actions={actions} />
+      <div className="mb-4 flex items-center gap-2" role="search" aria-label="Search today">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input type="search" aria-label="Search today by client name or EHR ID" placeholder="Search today by name or EHR ID…" value={q} onChange={(e) => setSearch(e.target.value)} className="h-11 pl-9" />
+        </div>
+        {q && <Button variant="outline" size="sm" onClick={() => setSearch("")}>Clear search</Button>}
+      </div>
+      {searching && !isLoading && !error && <p role="status" className="mb-4 text-sm text-muted-foreground">{visibleCalls.length} matching calls · {matchingTexts.length} pending texts</p>}
+      {searching && !isLoading && !error && !visibleCalls.length && !matchingTexts.length && <EmptyState title="No matching calls or text tasks">Try another client name or EHR ID, or clear your search.</EmptyState>}
 
-      <section aria-label="Current and next calls" className="mb-6 grid gap-4 xl:grid-cols-2">
+      {!searching && <MorningBrief calls={todays} texts={(data?.texts ?? []).filter((t) => istDateKey(t.start) === today)} counts={monthly.isError ? undefined : monthly.data?.counts} loading={isLoading || !!error} actions={actions} />}
+
+      {!searching && <section aria-label="Current and next calls" className="mb-6 grid gap-4 xl:grid-cols-2">
         {isLoading ? <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading upcoming calls…</p> : error ? <p className="text-destructive">Couldn't load upcoming calls. Try Refresh.</p> : focused.map(({ label, call }) => (
           <div key={label} className="min-w-0">
             <h2 className="mb-2 text-base font-bold">{label}</h2>
             {call ? <CallRow call={call} actions={actions} focused /> : <p className="py-4 text-sm text-muted-foreground">No further call planned in the next two days.</p>}
           </div>
         ))}
-      </section>
+      </section>}
 
       <p className="mb-4 text-sm text-muted-foreground">
         Monthly goal: 3 completed calls per client. Prioritize clients below 3; blue/default video and sage audio calls count after they end. Yellow calls don't count.
       </p>
 
-      <TextTasks tasks={(data?.texts ?? []).filter((t) => istDateKey(t.start) === today)} />
+      <TextTasks tasks={todayTexts} search={q} />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+      {!searching && <div className="mb-8 grid gap-4 sm:grid-cols-3">
         <div className="surface-card bg-primary p-5 text-primary-foreground">
           <p className="eyebrow !text-primary-foreground/60">Calls today</p>
           <p className="mt-1 font-display text-5xl font-extrabold">{isLoading ? "–" : todays.length}</p>
@@ -125,7 +148,7 @@ function TodayPage() {
           </p>
           <p className="mt-2 text-xs text-muted-foreground">Yellow calls · open the list →</p>
         </Link>
-      </div>
+      </div>}
 
       {isLoading ? (
         <div className="flex items-center gap-2 text-muted-foreground">
@@ -139,8 +162,8 @@ function TodayPage() {
             <h2 className="mb-3 text-xl font-bold">Your day</h2>
             <DayTimeline
               dateKey={today}
-              calls={todays}
-              others={othersToday}
+              calls={visibleCalls}
+              others={searching ? [] : othersToday}
               hours={settings?.hours ?? DEFAULT_HOURS}
               onSelect={flash}
             />
@@ -155,22 +178,22 @@ function TodayPage() {
                   </span>
                 )}
               </h2>
-              {todays.length === 0 ? (
-                <EmptyState title="No client calls today">Enjoy the breather — or book someone in.</EmptyState>
+              {visibleCalls.length === 0 ? (
+                <EmptyState title={searching ? "No matching calls today" : "No client calls today"}>{searching ? "Try another name or EHR ID, or clear your search." : "Enjoy the breather — or book someone in."}</EmptyState>
               ) : (
                 <div className="space-y-3">
-                  {todays.map((c) => (
+                  {visibleCalls.map((c) => (
                     <CallRow key={c.eventId} call={c} actions={actions} />
                   ))}
                 </div>
               )}
             </section>
-            <DaySummary dateKey={today} summary={summary} />
+            {!searching && <DaySummary dateKey={today} summary={summary} />}
           </div>
         </div>
       )}
 
-      {tomorrows.length > 0 && (
+      {!searching && tomorrows.length > 0 && (
         <section className="mt-10">
           <h2 className="mb-3 text-xl font-bold">
             Tomorrow <span className="text-base font-medium text-muted-foreground">· {tomorrows.length} calls</span>
