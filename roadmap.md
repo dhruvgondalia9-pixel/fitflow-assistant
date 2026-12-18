@@ -45,4 +45,4 @@
 - [x] Mobile bottom menu shows Needs attention in place of UNR; UNR stays in the desktop menu and behind a link on the Needs attention page
 
 - [x] Add instant message variations, four tones, coach-only AI rephrasing, and queue rotation; factual-preservation tests, desktop/390px controls, and a live AI rewrite passed without sending messages
-- [ ] Install the Dynamic Ascending E logo, branded midnight loading screen, favicon and phone app icons without changing workflows
+- [x] Install the Dynamic Ascending E logo, branded midnight loading screen, favicon and phone app icons; desktop/phone splash and landing checked, initial-load/background-refresh tests pass (live coach Calendar screen not checked: test session has no coach role)

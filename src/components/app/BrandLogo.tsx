@@ -13,8 +13,8 @@ export function BrandMark({ className }: { className?: string }) {
     >
       <defs>
         <linearGradient id={gradientId} x1="9" y1="39" x2="40" y2="4" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#10B981" />
-          <stop offset="1" stopColor="#34D399" />
+          <stop stopColor="var(--brand-emerald)" />
+          <stop offset="1" stopColor="var(--brand-emerald-light)" />
         </linearGradient>
       </defs>
       <g
@@ -24,7 +24,7 @@ export function BrandMark({ className }: { className?: string }) {
         strokeLinejoin="round"
       >
         <path d="M10 11v27" />
-        <path d="M10 11h19l9-7" />
+        <path d="M10 13h19l9-9" />
         <path d="M31 4h7v7" />
         <path d="M10 24.5h22" />
         <path d="M10 38h21" />
@@ -35,7 +35,7 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function BrandLogo({
   className,
-  markClassName,
+  markClassName = "",
   textClassName,
 }: {
   className?: string;

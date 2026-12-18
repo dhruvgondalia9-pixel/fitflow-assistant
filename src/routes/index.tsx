@@ -36,12 +36,7 @@ function Index() {
   return (
     <div className="paper-grid flex min-h-screen flex-col bg-background">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-        <span className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary font-display text-lg font-extrabold text-accent">
-            E
-          </span>
-          <span className="font-display text-lg font-bold">Coach Desk</span>
-        </span>
+        <BrandLogo />
         <Button asChild variant="outline" size="sm">
           <Link to="/auth">Sign in</Link>
         </Button>

@@ -3,7 +3,7 @@ import { BrandMark } from "@/components/app/BrandLogo";
 export function LoadingScreen({ message = "Syncing today's schedule…" }: { message?: string }) {
   return (
     <div
-      className="paper-grid relative grid min-h-screen place-items-center overflow-hidden bg-background px-6"
+      className="paper-grid relative grid min-h-screen place-items-center overflow-hidden bg-loading-background px-6"
       role="status"
       aria-live="polite"
     >

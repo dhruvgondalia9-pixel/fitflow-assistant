@@ -26,6 +26,7 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
+  --color-loading-background: var(--loading-background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -90,6 +91,9 @@
 
 :root, .dark {
   color-scheme: dark;
+  --loading-background: oklch(0.169 0.023 267);
+  --brand-emerald: oklch(0.696 0.17 162);
+  --brand-emerald-light: oklch(0.765 0.177 163);
   --radius: 0.875rem;
   --background: oklch(0.17 0.024 265);
   --foreground: oklch(0.97 0.007 248);
@@ -157,6 +161,8 @@
 }
 
 @layer components {
+  .loading-halo { animation: loading-breathe 2.4s ease-in-out infinite; }
+  .loading-glide { animation: loading-glide 1.6s ease-in-out infinite; }
   .paper-grid {
     background-image:
       linear-gradient(to right, oklch(1 0 0 / 3%) 1px, transparent 1px),
@@ -217,5 +223,15 @@
   .zoom-link-toggle [role="checkbox"] { width: 20px; height: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .loading-halo, .loading-glide { animation: none !important; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@keyframes loading-breathe {
+  0%, 100% { opacity: 0.4; transform: scale(0.9); }
+  50% { opacity: 0.9; transform: scale(1.12); }
+}
+@keyframes loading-glide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(200%); }
 }

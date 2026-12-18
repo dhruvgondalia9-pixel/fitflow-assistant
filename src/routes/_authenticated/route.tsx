@@ -5,6 +5,9 @@ import { LoadingScreen } from "@/components/app/LoadingScreen";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
+  pendingComponent: () => <LoadingScreen message="Opening your coach desk…" />,
+  pendingMs: 0,
+  pendingMinMs: 0,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });

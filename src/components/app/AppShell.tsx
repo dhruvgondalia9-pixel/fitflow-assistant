@@ -4,6 +4,8 @@ import { CalendarDays, CircleSlash, AlertTriangle, CalendarPlus, LogOut, Megapho
 import { supabase } from "@/integrations/supabase/client";
 import { accessQuery } from "@/lib/queries";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/app/BrandLogo";
+import { LoadingScreen } from "@/components/app/LoadingScreen";
 
 const NAV = [
   { to: "/today", label: "Today", icon: Sun },
@@ -21,6 +23,9 @@ export function AppShell() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { data: access, isLoading } = useQuery(accessQuery);
+  const initialCalendarLoads = useIsFetching({
+    predicate: (query) => query.queryKey[0] === "calls" && query.state.data === undefined,
+  });
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -29,7 +34,9 @@ export function AppShell() {
     navigate({ to: "/auth", replace: true });
   }
 
-  if (!isLoading && access && !access.isCoach) {
+  if (isLoading) return <LoadingScreen message="Opening your coach desk…" />;
+
+  if (access && !access.isCoach) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6">
         <div className="surface-card max-w-md p-8 text-center">
@@ -47,6 +54,11 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-background md:flex">
+      {initialCalendarLoads > 0 && (
+        <div className="fixed inset-0 z-50">
+          <LoadingScreen message="Syncing your schedule…" />
+        </div>
+      )}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-5 text-sidebar-foreground md:flex">
         <Brand />
         <nav className="mt-10 flex flex-1 flex-col gap-1">
@@ -106,13 +118,7 @@ export function AppShell() {
 function Brand() {
   return (
     <Link to="/today" className="flex items-center gap-2.5">
-      <span className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary font-display text-lg font-extrabold text-sidebar-primary-foreground">
-        E
-      </span>
-      <span className="leading-tight">
-        <span className="block font-display text-base font-bold">Coach Desk</span>
-        <span className="block text-[11px] text-sidebar-foreground/60">Elevate Now</span>
-      </span>
+      <BrandLogo />
     </Link>
   );
 }
