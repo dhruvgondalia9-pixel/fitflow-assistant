@@ -225,6 +225,19 @@ describe("call status from calendar colour", () => {
 });
 
 describe("day summary", () => {
+  it("counts only completed sage calls as audio, while keeping them in total done", () => {
+    const s = summarizeDay([
+      { eventId: "audio", type: "weekly", status: "done", colorId: "2" },
+      { eventId: "video", type: "weekly", status: "done", colorId: "9" },
+      { eventId: "default", type: "ob", status: "done", colorId: null },
+      { eventId: "future-audio", type: "weekly", status: "upcoming", colorId: "2" },
+      { eventId: "live-audio", type: "weekly", status: "live", colorId: "2" },
+      { eventId: "missed", type: "demo", status: "missed", colorId: "5" },
+    ]);
+    expect(s.audioDone).toBe(1);
+    expect(s.done).toBe(3);
+    expect(summarizeDay([]).audioDone).toBe(0);
+  });
   it("counts done, missed, upcoming and each call type", () => {
     const s = summarizeDay([
       { eventId: "a", type: "ob", status: "done" },

@@ -545,6 +545,7 @@ export function suggestedMessages(
 export type DaySummary = {
   total: number;
   done: number;
+  audioDone: number;
   missed: number;
   live: number;
   upcoming: number;
@@ -557,18 +558,22 @@ export type DaySummary = {
  * marked missed that were then moved still count as "missed".
  */
 export function summarizeDay(
-  calls: { eventId: string; type: CallType; status: CallStatus }[],
+  calls: { eventId: string; type: CallType; status: CallStatus; colorId?: string | null }[],
   activity: { event_id: string; action: string }[] = [],
 ): DaySummary {
   const byType: Record<CallType, number> = { ob: 0, demo: 0, weekly: 0 };
   let done = 0;
+  let audioDone = 0;
   let live = 0;
   let upcoming = 0;
   const missedIds = new Set<string>();
   for (const c of calls) {
     byType[c.type] += 1;
     if (c.status === "missed") missedIds.add(c.eventId);
-    else if (c.status === "done") done += 1;
+    else if (c.status === "done") {
+      done += 1;
+      if (c.colorId === AUDIO_COLOR_ID) audioDone += 1;
+    }
     else if (c.status === "live") live += 1;
     else upcoming += 1;
   }
@@ -579,7 +584,7 @@ export function summarizeDay(
   for (const a of activity) {
     if (a.action === "missed" && movedAway.has(a.event_id)) missedIds.add(a.event_id);
   }
-  return { total: calls.length, done, missed: missedIds.size, live, upcoming, rescheduled: movedAway.size, byType };
+  return { total: calls.length, done, audioDone, missed: missedIds.size, live, upcoming, rescheduled: movedAway.size, byType };
 }
 
 

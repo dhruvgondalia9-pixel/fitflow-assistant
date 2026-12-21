@@ -11,7 +11,7 @@ export function DaySummary({ dateKey, summary }: { dateKey: string; summary: Sum
   const tiles = [
     { label: "Done", value: s.done, className: "text-success" },
     { label: "Not done", value: s.missed, className: "text-missed-foreground", bg: "bg-missed/30" },
-    { label: "Moved", value: s.rescheduled, className: "text-call-demo" },
+    { label: "Audio completed", value: s.audioDone, className: "text-success", bg: "bg-success/10" },
     { label: "Still to come", value: s.upcoming + s.live, className: "text-foreground" },
   ];
   const maxType = Math.max(1, ...Object.values(s.byType));
@@ -20,7 +20,7 @@ export function DaySummary({ dateKey, summary }: { dateKey: string; summary: Sum
     const text = [
       `Day summary · ${formatDateKey(dateKey)}`,
       `Total calls: ${s.total}`,
-      `Done: ${s.done} | Not done: ${s.missed} | Moved: ${s.rescheduled} | Still to come: ${s.upcoming + s.live}`,
+      `Done: ${s.done} | Not done: ${s.missed} | Audio completed: ${s.audioDone} | Still to come: ${s.upcoming + s.live}`,
       `OB assessment: ${s.byType.ob} | Demo: ${s.byType.demo} | Weekly: ${s.byType.weekly}`,
     ].join("\n");
     navigator.clipboard.writeText(text);
