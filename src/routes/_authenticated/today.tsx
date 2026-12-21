@@ -6,7 +6,6 @@ import { CallRow } from "@/components/app/CallRow";
 import { MorningBrief } from "@/components/app/MorningBrief";
 import { TextTasks } from "@/components/app/TextTasks";
 import { DaySummary } from "@/components/app/DaySummary";
-import { DailyCallReport } from "@/components/app/DailyCallReport";
 import { DayTimeline } from "@/components/app/DayTimeline";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { useCallActions } from "@/components/app/CallActions";
@@ -190,12 +189,7 @@ function TodayPage() {
                 </div>
               )}
             </section>
-            {!searching && (
-              <>
-                <DaySummary dateKey={today} summary={summary} />
-                <DailyCallReport report={dailyReport} />
-              </>
-            )}
+            {!searching && <DaySummary dateKey={today} summary={summary} report={dailyReport} />}
           </div>
         </div>
       )}

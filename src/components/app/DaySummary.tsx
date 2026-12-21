@@ -1,13 +1,21 @@
-import { Copy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { CALL_TYPES, formatDateKey, type CallType, type DaySummary as Summary } from "@/lib/coach-rules";
+import { CALL_TYPES, dailyCallReportText, formatDateKey, type CallType, type DailyCallReport, type DaySummary as Summary } from "@/lib/coach-rules";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const TYPE_BAR: Record<CallType, string> = { ob: "bg-call-ob", demo: "bg-call-demo", weekly: "bg-call-weekly" };
 
-export function DaySummary({ dateKey, summary }: { dateKey: string; summary: Summary }) {
+export function DaySummary({ dateKey, summary, report }: { dateKey: string; summary: Summary; report: DailyCallReport }) {
   const s = summary;
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   const tiles = [
     { label: "Done", value: s.done, className: "text-success" },
     { label: "Not done", value: s.missed, className: "text-missed-foreground", bg: "bg-missed/30" },
@@ -16,15 +24,14 @@ export function DaySummary({ dateKey, summary }: { dateKey: string; summary: Sum
   ];
   const maxType = Math.max(1, ...Object.values(s.byType));
 
-  function copy() {
-    const text = [
-      `Day summary · ${formatDateKey(dateKey)}`,
-      `Total calls: ${s.total}`,
-      `Done: ${s.done} | Not done: ${s.missed} | Audio completed: ${s.audioDone} | Still to come: ${s.upcoming + s.live}`,
-      `OB assessment: ${s.byType.ob} | Demo: ${s.byType.demo} | Weekly: ${s.byType.weekly}`,
-    ].join("\n");
-    navigator.clipboard.writeText(text);
-    toast.success("Summary copied");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(dailyCallReportText(report));
+      setCopied(true);
+      toast.success("Daily report copied");
+    } catch {
+      toast.error("Couldn't copy the daily report");
+    }
   }
 
   return (
@@ -37,7 +44,7 @@ export function DaySummary({ dateKey, summary }: { dateKey: string; summary: Sum
           </h2>
         </div>
         <Button variant="ghost" size="sm" onClick={copy}>
-          <Copy /> Copy
+          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
         </Button>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
