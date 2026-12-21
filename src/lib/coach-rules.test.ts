@@ -22,6 +22,8 @@ import {
   unrOpenedToday,
   monthlyCallCounts,
   istMonthRange,
+  dailyCallReport,
+  dailyCallReportText,
 } from "./coach-rules";
 import { buildMessage } from "./messages";
 import { mapSettings } from "./settings-shape";
@@ -255,6 +257,34 @@ describe("day summary", () => {
     ]);
     expect(s.missed).toBe(1);
     expect(s.rescheduled).toBe(1);
+  });
+});
+
+describe("daily call report", () => {
+  it("counts completed blue/default video, sage audio and onboarding calls only", () => {
+    const report = dailyCallReport([
+      { type: "weekly", status: "done", colorId: "9" },
+      { type: "ob", status: "done", colorId: null },
+      { type: "weekly", status: "done", colorId: "2" },
+      { type: "demo", status: "done", colorId: "11" },
+      { type: "ob", status: "missed", colorId: "5" },
+      { type: "ob", status: "upcoming", colorId: "9" },
+      { type: "weekly", status: "live", colorId: "2" },
+    ]);
+    expect(report).toEqual({ total: 3, video: 2, audio: 1, onboarding: 1, demoPitched: 1 });
+  });
+
+  it("uses the exact report labels, mirrors onboarding into demo pitched and leaves manual fields empty", () => {
+    expect(dailyCallReportText({ total: 12, video: 9, audio: 3, onboarding: 2, demoPitched: 2 })).toBe([
+      "Total calls - 12",
+      "Zoom Video - 9",
+      "Zoom Audio- 3",
+      "Onboarding Calls - 2",
+      "Demo pitched  - 2",
+      "New users assigned-",
+      "ADHOC Done -",
+      "Transferred users assigned -",
+    ].join("\n"));
   });
 });
 

@@ -587,6 +587,42 @@ export function summarizeDay(
   return { total: calls.length, done, audioDone, missed: missedIds.size, live, upcoming, rescheduled: movedAway.size, byType };
 }
 
+export type DailyCallReport = {
+  total: number;
+  video: number;
+  audio: number;
+  onboarding: number;
+  demoPitched: number;
+};
+
+/** Daily completion report from completed video/audio calls already loaded for the day. */
+export function dailyCallReport(
+  calls: { type: CallType; status: CallStatus; colorId?: string | null }[],
+): DailyCallReport {
+  let video = 0;
+  let audio = 0;
+  let onboarding = 0;
+  for (const call of calls) {
+    if (call.status !== "done") continue;
+    if (call.colorId === AUDIO_COLOR_ID) audio += 1;
+    else if (call.colorId === VIDEO_COLOR_ID || !call.colorId) video += 1;
+    if (call.type === "ob") onboarding += 1;
+  }
+  return { total: video + audio, video, audio, onboarding, demoPitched: onboarding };
+}
+
+export function dailyCallReportText(report: DailyCallReport) {
+  return [
+    `Total calls - ${report.total}`,
+    `Zoom Video - ${report.video}`,
+    `Zoom Audio- ${report.audio}`,
+    `Onboarding Calls - ${report.onboarding}`,
+    `Demo pitched  - ${report.demoPitched}`,
+    "New users assigned-",
+    "ADHOC Done -",
+    "Transferred users assigned -",
+  ].join("\n");
+}
 
 // ---------- Needs attention ----------
 

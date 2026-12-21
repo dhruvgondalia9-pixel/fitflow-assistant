@@ -6,6 +6,7 @@ import { CallRow } from "@/components/app/CallRow";
 import { MorningBrief } from "@/components/app/MorningBrief";
 import { TextTasks } from "@/components/app/TextTasks";
 import { DaySummary } from "@/components/app/DaySummary";
+import { DailyCallReport } from "@/components/app/DailyCallReport";
 import { DayTimeline } from "@/components/app/DayTimeline";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { useCallActions } from "@/components/app/CallActions";
@@ -14,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { matchesClientSearch } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 import type { CallDTO } from "@/lib/calendar.functions";
-import { DEFAULT_HOURS, addDaysKey, callStatus, formatDateKey, formatTime12, istDateKey, priorityCalls, summarizeDay } from "@/lib/coach-rules";
+import { DEFAULT_HOURS, addDaysKey, callStatus, dailyCallReport, formatDateKey, formatTime12, istDateKey, priorityCalls, summarizeDay } from "@/lib/coach-rules";
 import { activityQuery, clientsQuery, settingsQuery } from "@/lib/queries";
 import { useCalls, useMissedCalls, useMonthlyCallCounts } from "@/lib/use-calls";
 
@@ -76,6 +77,7 @@ function TodayPage() {
   const focus = priorityCalls(calls, now);
   const focused = focus.current ? [{ label: "Current call", call: focus.current }, { label: "Next call", call: focus.next }] : [{ label: "Next call", call: focus.next }, { label: "After that", call: focus.following }];
   const summary = summarizeDay(todays, activity);
+  const dailyReport = dailyCallReport(todays);
   const visibleCalls = todays.filter((c) => matchesClientSearch(c.clientName, c.ehrId, q));
   const todayTexts = (data?.texts ?? []).filter((t) => istDateKey(t.start) === today);
   const matchingTexts = todayTexts.filter((t) => !t.sent && matchesClientSearch(t.clientName, clients.find((c) => c.id === t.clientId)?.ehr_id, q));
@@ -188,7 +190,12 @@ function TodayPage() {
                 </div>
               )}
             </section>
-            {!searching && <DaySummary dateKey={today} summary={summary} />}
+            {!searching && (
+              <>
+                <DaySummary dateKey={today} summary={summary} />
+                <DailyCallReport report={dailyReport} />
+              </>
+            )}
           </div>
         </div>
       )}
