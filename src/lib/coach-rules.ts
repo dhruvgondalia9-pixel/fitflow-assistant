@@ -491,6 +491,59 @@ export function monthlyCallCounts(
   return counts;
 }
 
+/** Days left in the current IST month, today included. */
+export function monthDaysRemaining(now: Date = new Date()) {
+  const today = istDateKey(now);
+  const last = addDaysKey(istMonthRange(now).to.slice(0, 10), -1);
+  return Number(last.slice(8, 10)) - Number(today.slice(8, 10)) + 1;
+}
+
+/** Earliest booked (not yellow, not yet ended) call per client later this IST month. */
+export function upcomingMonthCalls(
+  calls: { clientId: string | null; ehrId: string; start: string; end: string; colorId: string | null }[],
+  now: Date = new Date(),
+) {
+  const { month } = istMonthRange(now);
+  const next: Record<string, string> = {};
+  for (const call of calls) {
+    const key = call.clientId ?? (call.ehrId ? `ehr:${call.ehrId}` : null);
+    const ended = new Date(call.end).getTime();
+    if (!key || call.colorId === MISSED_COLOR_ID || !Number.isFinite(ended) || ended <= now.getTime() || istDateKey(call.start).slice(0, 7) !== month) continue;
+    const prev = next[key];
+    if (!prev || new Date(call.start).getTime() < new Date(prev).getTime()) next[key] = new Date(call.start).toISOString();
+  }
+  return next;
+}
+
+export type SprintEntry<T> = { client: T; done: number; bookedFor: string | null };
+
+/** Monthly pacing and the catch-up queue: unbooked clients first (0, then 1, then 2 done), booked ones last. Paused clients are left out. */
+export function catchUpSprint<T extends { id: string; full_name: string; stage: string }>(
+  clients: T[],
+  counts: Record<string, { total: number }>,
+  upcoming: Record<string, string>,
+) {
+  const active = clients.filter((c) => c.stage !== "paused");
+  const done = (c: T) => counts[c.id]?.total ?? 0;
+  const entries: SprintEntry<T>[] = active.filter((c) => done(c) < MONTHLY_CALL_GOAL)
+    .map((client) => ({ client, done: done(client), bookedFor: upcoming[client.id] ?? null }))
+    .sort((a, b) => Number(!!a.bookedFor) - Number(!!b.bookedFor) || a.done - b.done || a.client.full_name.localeCompare(b.client.full_name));
+  return {
+    urgent: active.filter((c) => done(c) === 0).length,
+    inProgress: active.filter((c) => done(c) > 0 && done(c) < MONTHLY_CALL_GOAL).length,
+    onTrack: active.filter((c) => done(c) >= MONTHLY_CALL_GOAL).length,
+    callsNeeded: active.reduce((sum, c) => sum + Math.max(0, MONTHLY_CALL_GOAL - done(c)), 0),
+    queue: entries,
+  };
+}
+
+/** Catch-up nudge text for a client below the monthly goal. */
+export function catchUpMessage(clientName: string, done: number, monthName: string) {
+  const name = firstName(clientName);
+  if (done <= 0) return `Hey ${name}! 👋 Dhruv here from ElevateNow. We haven't had a chance to connect for our fitness call this month yet! Let me know what time works best for you this week so we can lock in your slot and keep your progress going strong 💪`;
+  return `Hey ${name}! Quick check-in from Dhruv. We've done ${done} of our 3 calls for ${monthName}, and I want to make sure we get call #${done + 1} booked before the month wraps up! When are you free for a quick 15-min chat?`;
+}
+
 export type CallStatus = "upcoming" | "live" | "done" | "missed";
 
 /**

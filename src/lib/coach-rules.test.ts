@@ -361,3 +361,30 @@ describe("Text reminder events", () => {
     expect(_m("Satish Ramalingam - Workout Reminder Msg", clients)?.full_name).toBe("Satish Ramalingam");
   });
 });
+
+import { catchUpMessage, catchUpSprint, monthDaysRemaining, upcomingMonthCalls } from "./coach-rules";
+describe("monthly catch-up sprint", () => {
+  const now = new Date("2026-12-21T15:00:00+05:30");
+  it("counts days left in the IST month including today", () => {
+    expect(monthDaysRemaining(now)).toBe(11);
+    expect(monthDaysRemaining(new Date("2026-12-31T23:00:00+05:30"))).toBe(1);
+  });
+  it("finds the earliest booked call later this month, ignoring yellow, ended and next-month calls", () => {
+    const c = (start: string, colorId: string | null = null) => ({ clientId: "a", ehrId: "1", start, end: new Date(new Date(start).getTime() + 900_000).toISOString(), colorId });
+    expect(upcomingMonthCalls([c("2026-12-28T12:00:00+05:30"), c("2026-12-23T12:00:00+05:30"), c("2026-12-22T12:00:00+05:30", "5"), c("2026-12-20T12:00:00+05:30"), c("2027-01-02T12:00:00+05:30")], now))
+      .toEqual({ a: new Date("2026-12-23T12:00:00+05:30").toISOString() });
+  });
+  it("orders unbooked clients by fewest calls, puts booked clients last and leaves out paused and goal-met clients", () => {
+    const cl = (id: string, stage = "weekly") => ({ id, full_name: id, stage });
+    const r = catchUpSprint([cl("two"), cl("zero"), cl("one"), cl("booked"), cl("met"), cl("paused", "paused")],
+      { two: { total: 2 }, one: { total: 1 }, met: { total: 3 } }, { booked: "2026-12-24T06:30:00.000Z" });
+    expect(r.queue.map((e) => e.client.id)).toEqual(["zero", "one", "two", "booked"]);
+    expect(r.queue[3]?.bookedFor).toBe("2026-12-24T06:30:00.000Z");
+    expect([r.urgent, r.inProgress, r.onTrack, r.callsNeeded]).toEqual([2, 2, 1, 3 + 2 + 1 + 3]);
+  });
+  it("uses the zero-call and in-progress nudge texts", () => {
+    expect(catchUpMessage("Rahul Shah", 0, "December")).toMatch(/^Hey Rahul! 👋 Dhruv here from ElevateNow\. We haven't had a chance/);
+    expect(catchUpMessage("Rahul Shah", 2, "December")).toContain("We've done 2 of our 3 calls for December, and I want to make sure we get call #3 booked");
+    expect(catchUpMessage("Rahul", 1, "December")).not.toMatch(/11\s*am|8\s*pm|working hours/i);
+  });
+});

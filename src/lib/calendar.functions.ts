@@ -26,6 +26,7 @@ import {
   type CallType,
   istMonthRange,
   monthlyCallCounts,
+  upcomingMonthCalls,
   callOutcomePatch,
 } from "./coach-rules";
 
@@ -141,7 +142,7 @@ export const getMonthlyCallCounts = createServerFn({ method: "POST" })
       loadClients(context.supabase),
     ]);
     const calls = events.map((event) => toCall(event, clients)).filter((call): call is NonNullable<typeof call> => !!call);
-    return { month: range.month, counts: monthlyCallCounts(calls, now) };
+    return { month: range.month, counts: monthlyCallCounts(calls, now), upcoming: upcomingMonthCalls(calls, now) };
   });
 
 export const getCalls = createServerFn({ method: "POST" })
